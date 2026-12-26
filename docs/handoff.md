@@ -1,30 +1,29 @@
 # Checkpoint and handoff
 
-## Phase 2 · Neon City
+## Phase 3 · Solo racing
 
-[Phase 0](https://github.com/Lakshya172/nitro-x/pull/1) and [Phase 1](https://github.com/Lakshya172/nitro-x/pull/2) merged. Phase 2 started from the verified Phase 1 merge `e9d1924` on `feat/phase-2-neon-city-circuit`. Check [open reviews](https://github.com/Lakshya172/nitro-x/pulls) and [Actions](https://github.com/Lakshya172/nitro-x/actions) for current status. Only an owner-approved merge and verified main push can release this branch.
+Branch `feat/phase-3-solo-racing` started from the [merged Phase 2 PR](https://github.com/Lakshya172/nitro-x/pull/3) at `0f26a798b969689fcb2934722c4dcf3d22835c8c`. [PR #4](https://github.com/Lakshya172/nitro-x/pull/4) carries gameplay and the adapted engineering process. Use [its commits](https://github.com/Lakshya172/nitro-x/pull/4/commits) and [head checks](https://github.com/Lakshya172/nitro-x/pull/4/checks) for current revision and verification. Owner review remains required. No Phase 4 implementation, direct main push or deployment is part of this branch.
 
-Follow the [README](../README.md) to start locally. Pick a finish, enter Test Drive and accelerate through the [tunnel](screenshots/tunnel.jpg). Brake for [Skyline Bend](screenshots/corner.jpg). Try the switchback at about 90 km/h. Cross the harbour, slow down for the final right turn and continue through the grid. Pause to change quality. Check reset and return to the showroom. F3 toggles developer telemetry.
+Start with [AGENTS.md](../AGENTS.md), [AgentOS](../AGENTOS.md), the [current gate](roadmap.md) and [30-section review](phase-3.md). The review identifies the single contributor and separates measured results from untested conditions. Existing CI calls the local workflow check through npm run verify. There is no additional runtime to install.
 
-Codex performed the local implementation and review across graphics, gameplay, UI, performance, asset provenance and delivery. Owner review is pending. The local checks cover clean installation, Chromium setup, audit, lint, formatting, strict type checking, production build and bundle budgets.
+## Reproduce
 
-- 16 Vitest checks cover replay at 30/60/90/120 Hz, dropped frames, pause, input, vehicle dynamics, impacts, geometry, aligned edges, grid, yaw wrapping, camera clearance and two consecutive simulated laps at about 25 m/s. The steering fixture lives only in the tests.
-- Nine Playwright scenarios cover the production subpath, deferred loading, keyboard and emulated multi-touch, pointer cancellation, rotation, pause, reset, reverse, live graphics tiers, context loss, recovery, mode changes and resource disposal.
-- [Measurements](performance.md) include the Phase 1 comparison, sustained throttle, warm entries and a separate 20-visit teardown probe. [Architecture](architecture.md) covers coordinates, rendering, physics and presentation. [Assets](assets.md) records original artwork and third-party terms. No dependencies or CI permissions changed.
-- [Desktop High](screenshots/drive-desktop.jpg) and [Ultra](screenshots/ultra.jpg) use Chrome at 1440×900. [Balanced](screenshots/drive-landscape.jpg) and [Low](screenshots/low.jpg) use touch emulation at 844×390. [Portrait](screenshots/drive-phone.jpg) uses 390×844. Touch screenshots use DPR 1.5 with the selected render cap.
+Use the [README](../README.md) commands. Start Solo Race with four drivers on Hard for one minute. Hold W through the countdown, then Space on the straight. Look for the green lightning rings. Brake before the end of the tunnel. Check an impact, recovery, pause and live graphics. Complete the race and select Rematch. Confirm fresh charge, a full timer and all opponents at the grid. Test Drive remains independently accessible.
 
-## Known issues and risk register
+- [Architecture](architecture.md) records the provenance of the shared circuit, vehicle tuning in ADR 007, shared world in 011, scoring in 012, AI and nitro in 013 and presentation in 014.
+- [Performance](performance.md) records High on Radeon 860M, the Phase 2 comparison, the real-time three-minute race, controller and physics costs, and accelerated lifecycle testing.
+- [Assets](assets.md) links the pinned MIT notice. The dependency lock and GitHub Actions permissions are unchanged.
 
-| Risk                    | Priority | Owner and mitigation                                                                                                                                                                                                             |
-| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Device coverage         | High     | QA should test physical Android, iPhone, tablet and Safari for thermal behavior, touch latency and interruptions.                                                                                                                |
-| Runtime cost            | High     | Performance should capture long-session GPU timings and retained objects. Post-collection heap still grew slightly in later visits.                                                                                              |
-| First drive             | Medium   | Engineering should profile standalone WASM against the large lazy compat module on a slow connection.                                                                                                                            |
-| Camera and handling     | Medium   | Stress sliding in reverse against a wall. The camera query covers deck and boundaries. Very close impacts can frame the roof tightly. Suspension is visual and gears are speed bands.                                            |
-| Visual detail           | Medium   | Low shows stair-stepping on fine luminous edges. Distant windows can shimmer. The skyline uses repeated façades. The viaduct has a level centreline. The contact shadow and local rail glow approximate more expensive lighting. |
-| Recovery and release    | High     | Recheck context recovery and the live subpath after an approved release. Roll back through a verified, approved revert PR.                                                                                                       |
-| Dependencies and access | Medium   | Recheck peer compatibility, notices, audit and transfer limits on upgrades. No backend, billing, or network gameplay is provisioned.                                                                                             |
+## Remaining risks
 
-## Phase boundary
+| Risk             | Follow-up                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hardware         | Check real Android and iOS devices, Safari, screen rotation, thermals and multi-touch under load before claiming support.                                                                                    |
+| Memory           | Track retained JS objects over longer races. Sampled renderer counts stabilize after warmup. Counters do not measure total VRAM.                                                                             |
+| Difficulty       | Fixed profiles can bunch together or contact a rail. Long full-throttle wall slides can retain considerable forward progress. Test with players before changing grip or pace.                                |
+| Visuals          | Distant proxies can pop at the detail boundary. Low can alias bright edges. The suspension and contact shadow are visual. Nearby HUD dots spread apart for legibility. MSAA changes on the next scene entry. |
+| Loading          | Lazy compat WASM still triggers the Vite chunk advisory. Profile first load on a slow network before changing physics packaging.                                                                             |
+| Future authority | Online clients must never dictate transforms, nitro, time or scoring. See [networking](networking.md). No transport is enabled.                                                                              |
+| Release          | Verify PR checks and obtain owner approval before merge. Smoke-test Pages after an approved deployment. Roll back via a tested, approved revert PR.                                                          |
 
-Keep the branch in review. Lap scoring, pickups, nitro, bots, race rules and networking are outside this change. Later [milestones](roadmap.md) require separate authorization.
+The next proposed milestone is mobile optimization after explicit authorization. Keep this PR open for review.

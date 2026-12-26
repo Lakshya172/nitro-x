@@ -13,6 +13,10 @@
 | Documentation screenshots                                                                  | Chrome captures of this project's own WebGL preview                                                                                            | docs/screenshots contains the production preview at desktop High and Ultra plus emulated touch layouts at Balanced and Low.                |
 | Sound, music, external GLB and texture files                                               | None                                                                                                                                           | Reserved directories contain only placeholders.                                                                                            |
 
+Phase 3 adds original canvas glows, Three.js bolt, ring and exhaust geometry in `src/engine/racing.ts`, an SVG map derived from the circuit, and captures from Chrome. The racers reuse the original APEX GT. No new third-party game assets or package dependencies were added.
+
+The development workflow adapts [Raptors Way v1.0.0](https://github.com/Rexy-5097/raptors-way/tree/2cf150ff771a9b230bae4602cab83ac2c7a686d8) © 2026 AgentOS Template Contributors. Keep the [MIT permission and copyright notice](../.agentos/LICENSE) with copies or substantial portions. See [scope and modifications](../AGENTOS.md). These developer materials stay outside the Pages distribution.
+
 [Third-party notices](../public/THIRD-PARTY-NOTICES.txt) ship with the build. Refresh them on dependency changes. No project-wide redistribution license has been selected by the owner. Public visibility alone does not establish a project license.
 
 For each new asset record the author, source URL or creation method, version, retrieval date, terms, proof of rights, required credits, modifications and shipped path. Reject unclear rights. Keep originals and conversion instructions identifiable. Inspect models for external URIs, texture limits and material counts before inclusion.

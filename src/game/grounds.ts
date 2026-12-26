@@ -23,6 +23,7 @@ export interface Sector {
 }
 export interface CircuitSpec {
   id: string
+  pickups: readonly (readonly [number, number])[]
   finishDistance: number
   width: number
   controls: readonly (readonly [number, number])[]
@@ -63,6 +64,22 @@ export const neonCity: CircuitSpec = {
   id: 'neon-city-01',
   width: 24,
   finishDistance: 13,
+  pickups: [
+    [86, -4.87],
+    [86, 4.87],
+    [222, 0],
+    [378, -3],
+    [569, 4],
+    [782, -3],
+    [959, 0],
+    [1116, 4],
+    [1254, -4],
+    [1406, 0],
+    [1591, 3],
+    [1722, -4],
+    [1886, 0],
+    [1998, 4],
+  ],
   controls: [
     [0, 0],
     [0, -120],
@@ -160,8 +177,12 @@ export class Circuit {
         distance: wrap(3.5 - Math.floor(slot / 2) * 9, this.length),
         offset: slot % 2 ? 4.87 : -4.87,
       })),
-      checkpoints: [],
-      pickups: [],
+      checkpoints: Array.from({ length: 24 }, (_, i) => ({
+        trackId: spec.id,
+        distance: wrap(spec.finishDistance + (i * this.length) / 24, this.length),
+        offset: 0,
+      })),
+      pickups: spec.pickups.map(([distance, offset]) => ({ trackId: spec.id, distance, offset })),
     }
   }
   at(distance: number, out = emptyFrame()) {

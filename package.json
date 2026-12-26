@@ -15,10 +15,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "measure:race": "node scripts/measure-race.mjs",
     "measure": "node scripts/measure.mjs",
     "browsers": "node scripts/playwright.mjs install chromium --only-shell",
     "test:e2e": "node scripts/playwright.mjs test",
-    "verify": "npm run lint && npm run format:check && npm test && npm run build && npm run test:e2e"
+    "agentos": "node scripts/agentos.mjs",
+    "verify": "npm run lint && npm run format:check && npm test && npm run build && npm run agentos && npm run test:e2e"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

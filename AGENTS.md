@@ -1,6 +1,6 @@
 # NITRO-X engineering workflow
 
-Read [the checkpoint](docs/handoff.md) and [current gate](docs/roadmap.md) before editing. These review roles describe responsibilities. One contributor can cover multiple roles. Record which checks actually ran and who reviewed the result.
+Read [the checkpoint](docs/handoff.md), [current gate](docs/roadmap.md) and [project review workflow](AGENTOS.md) before editing. These review roles describe responsibilities. One contributor can cover multiple roles. Record which checks actually ran and who reviewed the result.
 
 | Responsibility                  | Review obligation                                                                                                                      |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
