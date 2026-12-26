@@ -1,0 +1,16 @@
+# Asset and license register
+
+| Asset                                             | Provenance                                                                                                          | Terms and distribution                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Apex GT prototype, wheel and body geometry        | Original project code in src/engine/prototype.ts and geometry.ts                                                    | Project artwork. No imported model, manufacturer logo or vehicle data.                         |
+| Studio, floor shader, light rig and wall          | Original generated geometry, textures and shader in src/engine/studio.ts                                            | Project artwork generated at runtime.                                                          |
+| Speed mark, controls, layout and color system     | Original SVG paths, CSS and components                                                                              | Project artwork. Palette uses #B5FF28, #080A09, #F5F5F5 and #202522.                           |
+| Orbitron Latin 900                                | The Orbitron Project Authors, 2018. [Upstream](https://github.com/theleagueof/orbitron), @fontsource/orbitron 6.0.0 | Unmodified WOFF2, SIL Open Font License 1.1. Reserved name Orbitron.                           |
+| React, React DOM, Scheduler, Three.js and Zustand | npm packages pinned in package-lock.json                                                                            | MIT. Distributed notices included.                                                             |
+| Rapier 3D compat                                  | [Dimforge](https://github.com/dimforge/rapier.js) 0.21.0                                                            | Apache-2.0, test only in Phase 0. Ship applicable license and notices before client inclusion. |
+| Documentation screenshots                         | Chrome captures of this project's own WebGL preview                                                                 | docs/screenshots, including emulated touch layouts.                                            |
+| Sound, music, external GLB and texture files      | None                                                                                                                | Reserved directories contain only placeholders.                                                |
+
+[Third-party notices](../public/THIRD-PARTY-NOTICES.txt) ship with the build. Refresh them on dependency changes. No project-wide redistribution license has been selected by the owner. Public visibility alone does not establish a project license.
+
+For each new asset record the author, source URL or creation method, version, retrieval date, terms, proof of rights, required credits, modifications and shipped path. Reject unclear rights. Keep originals and conversion instructions identifiable. Inspect models for external URIs, texture limits and material counts before inclusion.
