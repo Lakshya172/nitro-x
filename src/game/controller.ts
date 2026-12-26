@@ -1,6 +1,7 @@
 import type { RigidBody } from '@dimforge/rapier3d-compat'
 import { vehicle as v } from '../config/vehicle'
 import { dt } from './clock'
+import { tuning } from './contracts'
 import type { DriverInput } from './contracts'
 
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
@@ -12,7 +13,7 @@ export class Motor {
   steer = 0
   private impulse = { x: 0, y: 0, z: 0 }
   private angular = { x: 0, y: 0, z: 0 }
-  apply(body: RigidBody, yaw: number, input: DriverInput) {
+  apply(body: RigidBody, yaw: number, input: DriverInput, boost = false) {
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     const vel = body.linvel()
@@ -20,10 +21,18 @@ export class Motor {
     const lateral = cos * vel.x - sin * vel.z
     const demand = input.throttle - input.brake
     const braking = demand * speed < 0
-    const power = braking ? v.deceleration : demand > 0 ? v.acceleration : v.reverseAcceleration
+    const power = braking
+      ? v.deceleration
+      : demand > 0
+        ? v.acceleration * (boost ? 2.05 : 1)
+        : v.reverseAcceleration
     const drive = power * demand * dt
     const loss = Math.min(Math.abs(speed), (v.rolling + v.drag * speed * speed) * dt)
-    const next = clamp(speed + drive - Math.sign(speed) * loss, -v.reverseSpeed, v.topSpeed)
+    // Bleed excess speed smoothly on lift-off, including after a boost.
+    const cap = boost
+      ? v.topSpeed * tuning.nitro.speedMultiplier
+      : Math.max(v.topSpeed, speed - 11 * dt)
+    const next = clamp(speed + drive - Math.sign(speed) * loss, -v.reverseSpeed, cap)
     const response = input.steer ? v.steerResponse : v.returnResponse
     this.steer += (input.steer - this.steer) * (1 - Math.exp(-response * dt))
     const wheelAngle = this.steer * steeringLimit(speed)

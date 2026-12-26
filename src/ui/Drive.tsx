@@ -1,3 +1,6 @@
+import type { SoloSettings } from '../game/contracts'
+import type { Result } from '../game/race'
+import './race.css'
 import { useEffect, useRef, useState } from 'react'
 import { profiles, type Quality } from '../config/quality'
 import { useDisplay } from './store'
@@ -5,7 +8,7 @@ import type { mountDrive } from '../engine/drive'
 import type { Status } from '../engine/showroom'
 import './drive.css'
 
-function Controls() {
+function Controls({ race }: { race: boolean }) {
   return (
     <div className="pads">
       <div>
@@ -21,6 +24,13 @@ function Controls() {
         </button>
       </div>
       <div>
+        {race && (
+          <button data-action="nitro" aria-label="Nitro">
+            <svg viewBox="0 0 32 32">
+              <path fill="currentColor" d="M15 2 5 18h9l-3 12 16-17H17l5-11z" />
+            </svg>
+          </button>
+        )}
         <button aria-label="Brake" data-action="brake">
           <svg viewBox="0 0 32 32">
             <path d="M4 10h24v12H4zM10 14v4m6-4v4m6-4v4" />
@@ -36,7 +46,8 @@ function Controls() {
   )
 }
 
-export function Drive({ exit }: { exit: () => void }) {
+export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSettings }) {
+  const [rows, finish] = useState<readonly Result[]>()
   const root = useRef<HTMLElement>(null)
   const session = useRef<ReturnType<typeof mountDrive>>(undefined)
   const [status, report] = useState<Status>('loading')
@@ -45,7 +56,7 @@ export function Drive({ exit }: { exit: () => void }) {
   const [paused, pause] = useState(false)
   useEffect(() => {
     let active = true
-    document.title = 'NITRO-X • Test Drive'
+    document.title = settings ? 'NITRO-X • Solo Race' : 'NITRO-X • Test Drive'
     void import('../engine/drive')
       .then(async (engine) => {
         if (!active) return
@@ -60,7 +71,14 @@ export function Drive({ exit }: { exit: () => void }) {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         )
         if (active && root.current)
-          session.current = engine.mountDrive(root.current, useDisplay.getState(), report, pause)
+          session.current = engine.mountDrive(
+            root.current,
+            useDisplay.getState(),
+            report,
+            pause,
+            settings,
+            finish,
+          )
       })
       .catch((error) => {
         console.error(error)
@@ -72,11 +90,35 @@ export function Drive({ exit }: { exit: () => void }) {
       session.current?.dispose()
       session.current = undefined
     }
-  }, [])
+  }, [settings])
   return (
-    <main className="drive" ref={root}>
-      <canvas aria-label="Test drive on Neon City Circuit 01" />
-      <div className="telemetry" hidden={status !== 'ready' || paused}>
+    <main className={settings ? 'drive solo' : 'drive'} ref={root}>
+      <canvas
+        aria-label={
+          settings ? 'Solo Race on Neon City Circuit 01' : 'Test drive on Neon City Circuit 01'
+        }
+      />
+      <div className="telemetry" hidden={status !== 'ready' || paused || !!rows}>
+        {settings && (
+          <>
+            <div className="standing">
+              <b data-rank="" /> / {settings.racers}
+              <small>
+                Lap <span data-lap="" />
+              </small>
+            </div>
+            <div className="raceTime">
+              <small>Time left</small>
+              <b data-time="" />
+            </div>
+            <div data-countdown="" aria-live="polite" />
+            <div data-nitro="">
+              <span>Nitro</span>
+              <b data-charge="" />
+              <i />
+            </div>
+          </>
+        )}
         <header>
           <div className="location">
             <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
@@ -110,6 +152,10 @@ export function Drive({ exit }: { exit: () => void }) {
           <svg viewBox="0 0 164 102" aria-label="Neon City circuit map">
             <path data-route="" />
           </svg>
+          {settings &&
+            Array.from({ length: settings.racers - 1 }, (_, i) => (
+              <div key={i} data-rival={i + 1} />
+            ))}
           <div data-position="" />
         </div>
         <div className="speedometer">
@@ -124,9 +170,15 @@ export function Drive({ exit }: { exit: () => void }) {
           <kbd>W</kbd>
           <kbd>A</kbd>
           <kbd>S</kbd>
-          <kbd>D</kbd> Drive <kbd>R</kbd> Reset <kbd>Esc</kbd> Pause
+          <kbd>D</kbd> Drive{' '}
+          {settings && (
+            <>
+              <kbd>Space</kbd> Nitro
+            </>
+          )}{' '}
+          <kbd>R</kbd> Reset <kbd>Esc</kbd> Pause
         </div>
-        <Controls />
+        <Controls race={!!settings} />
         <div className="tip">Rotate for a wider view</div>
         {import.meta.env.DEV && <output data-debug="" />}
       </div>
@@ -140,11 +192,15 @@ export function Drive({ exit }: { exit: () => void }) {
             </button>
             <button
               onClick={() => {
+                if (settings) {
+                  session.current?.restart()
+                  return
+                }
                 session.current?.reset()
                 session.current?.pause(false)
               }}
             >
-              Reset vehicle
+              {settings ? 'Restart race' : 'Reset vehicle'}
             </button>
             <label className="quality">
               Graphics quality
@@ -163,7 +219,46 @@ export function Drive({ exit }: { exit: () => void }) {
                 ))}
               </select>
             </label>
-            <button onClick={exit}>Return to showroom</button>
+            <button onClick={exit}>{settings ? 'Return to menu' : 'Return to showroom'}</button>
+          </div>
+        </div>
+      )}
+      {status === 'ready' && rows && settings && (
+        <div role="dialog" aria-label="Race results" className="pause results">
+          <div>
+            <small>
+              Neon City 01 &nbsp; / &nbsp; {settings.minutes} min &nbsp; / &nbsp;{' '}
+              {settings.difficulty}
+            </small>
+            <h1>
+              Race <em>results</em>
+            </h1>
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos</th>
+                  <th>Driver</th>
+                  <th>Laps</th>
+                  <th>Lap distance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className={row.id === 'player' ? 'player' : ''}>
+                    <td>{row.rank}</td>
+                    <td>{row.name}</td>
+                    <td>{row.laps}</td>
+                    <td>{Math.floor(row.distance)} m</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="again">
+              <button onClick={exit}>Main menu</button>
+              <button className="reset" autoFocus onClick={() => session.current?.restart()}>
+                Rematch
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -187,7 +282,7 @@ export function Drive({ exit }: { exit: () => void }) {
                   : 'Could not load Neon City.'}
             </p>
           )}
-          <button onClick={exit}>Return to showroom</button>
+          <button onClick={exit}>{settings ? 'Return to menu' : 'Return to showroom'}</button>
         </div>
       )}
     </main>

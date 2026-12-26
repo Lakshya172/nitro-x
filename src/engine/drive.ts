@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { DriverControls } from '../controls/driver'
+import { Race, type Result } from '../game/race'
+import type { SoloSettings } from '../game/contracts'
+import { raceView } from './racing'
 import { Driving } from '../game/driving'
 import { TickClock } from '../game/clock'
 import { renderScale } from '../config/quality'
@@ -16,6 +19,8 @@ export function mountDrive(
   options: DisplayOptions,
   report: (s: Status) => void,
   onPause: (paused: boolean) => void,
+  settings?: SoloSettings,
+  finish?: (rows: readonly Result[] | undefined) => void,
 ) {
   const canvas = root.querySelector('canvas')!
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: options.quality !== 'low' })
@@ -50,7 +55,16 @@ export function mountDrive(
       .map((f, i) => (i ? 'L' : 'M') + mapX(f.z).toFixed(2) + ' ' + mapY(f.x).toFixed(2))
       .join('') + 'Z',
   )
-  const sim = new Driving()
+  let race = settings ? new Race(settings) : undefined
+  const drive = race ? undefined : new Driving()
+  let sim = race?.player.car ?? drive!
+  const view = race ? raceView(scene, rig, race, reduced, root, options.color) : undefined
+  view?.quality(quality)
+  let released = 0,
+    botTime = 0,
+    worldTime = 0,
+    recoveries = 0,
+    peakBoost = 0
   const clock = new TickClock()
   const controls = new DriverControls()
   const input = { steer: 0, throttle: 0, brake: 0, nitro: false }
@@ -94,8 +108,9 @@ export function mountDrive(
     if (!disposed && !frame && !lost && !document.hidden) frame = requestAnimationFrame(draw)
   }
   function pause(value: boolean) {
-    if (disposed || !ready || (!value && (lost || document.hidden))) return
+    if (disposed || !ready || race?.results || (!value && (lost || document.hidden))) return
     paused = value
+    race?.pause(value)
     controls.reset()
     if (paused) clock.pause()
     else {
@@ -106,10 +121,27 @@ export function mountDrive(
     onPause(value)
     invalidate()
   }
+  function restart() {
+    if (!race || !settings || lost || disposed) return
+    race.dispose()
+    if (race.fleet.disposed) released++
+    race = new Race(settings)
+    sim = race.player.car
+    view?.clear()
+    recoveries = botTime = worldTime = peakBoost = 0
+    finish?.(undefined)
+    snap = true
+    chase.reset()
+    pause(false)
+  }
   function reset() {
+    if (race && race.phase !== 'racing') return
     controls.reset()
     clock.clear()
-    sim.reset()
+    if (race) {
+      race.recover(race.player)
+      recoveries = race.player.recoveries
+    } else drive!.reset()
     rig.clear()
     chase.reset()
     if (!reduced)
@@ -118,7 +150,17 @@ export function mountDrive(
     invalidate()
   }
   function step() {
-    sim.step(input)
+    if (race) {
+      if (race.results) return
+      race.step(input)
+      let active = 0
+      for (const racer of race.racers) if (racer.boost) active++
+      peakBoost = Math.max(peakBoost, active)
+      if (race.results) {
+        controls.reset()
+        finish?.(race.results)
+      }
+    } else drive!.step(input)
     steps++
   }
   function hud() {
@@ -144,6 +186,8 @@ export function mountDrive(
     if (!started) {
       started = now
       physics = steps = render = 0
+      botTime = race?.botMs ?? 0
+      worldTime = race?.physicsMs ?? 0
       return
     }
     frames++
@@ -158,7 +202,19 @@ export function mountDrive(
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
-      tick: sim.tick,
+      tick: race?.fleet.tick ?? drive?.tick,
+      cars: race?.racers.length ?? 1,
+      boosted: peakBoost,
+      botMs: race ? (race.botMs - botTime) / Math.max(1, steps) : 0,
+      worldMs: race
+        ? (race.physicsMs - worldTime) / Math.max(1, steps)
+        : physics / Math.max(1, steps),
+      released,
+    }
+    if (race) {
+      botTime = race.botMs
+      worldTime = race.physicsMs
+      peakBoost = 0
     }
     canvas.dispatchEvent(new CustomEvent('drive:sample', { detail: stats }))
     if (debug)
@@ -196,6 +252,12 @@ export function mountDrive(
     clock.advance(now, step)
     physics += performance.now() - begin
     if (!paused || snap) {
+      if (race && race.player.recoveries !== recoveries) {
+        recoveries = race.player.recoveries
+        snap = true
+        rig.clear()
+        chase.reset()
+      }
       const p = sim.current
       rig.update(sim.previous, p, clock.alpha, clock.elapsed)
       const ratio = clock.alpha
@@ -210,6 +272,7 @@ export function mountDrive(
         clock.elapsed,
         snap,
       )
+      if (race) view?.update(race, ratio, clock.elapsed, chase.camera, mapX, mapY)
       snap = false
       hud()
     }
@@ -227,7 +290,7 @@ export function mountDrive(
       ready = true
       report('ready')
     }
-    if (!paused) {
+    if (!paused && !race?.results) {
       diagnostics(now)
       invalidate()
     }
@@ -245,7 +308,7 @@ export function mountDrive(
     )
   controls.bind(
     root,
-    () => paused || !ready,
+    () => paused || !ready || !!race?.results,
     () => pause(!paused),
     reset,
   )
@@ -292,7 +355,8 @@ export function mountDrive(
     events.abort()
     observer.disconnect()
     controls.dispose()
-    sim.dispose()
+    race?.dispose()
+    drive?.dispose()
     const materials = new Set<T.Material>()
     const textures = new Set<T.Texture>()
     scene.traverse((obj) => {
@@ -316,7 +380,8 @@ export function mountDrive(
     canvas.dispatchEvent(
       new CustomEvent('drive:disposed', {
         detail: {
-          world: sim.disposed,
+          world: race?.fleet.disposed ?? drive?.disposed,
+          released,
           geometries: renderer.info.memory.geometries,
           textures: renderer.info.memory.textures,
         },
@@ -334,11 +399,13 @@ export function mountDrive(
   resize()
   return {
     pause,
+    restart,
     reset,
     dispose,
     changeQuality(next: Quality) {
       quality = next
       grounds.setQuality(next)
+      view?.quality(next)
       rig.quality(profiles[next].lod)
       slow = 0
       resolution = 1

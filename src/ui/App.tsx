@@ -1,9 +1,12 @@
+import { lazy, Suspense } from 'react'
+import type { SoloSettings } from '../game/contracts'
 import { Drive } from './Drive'
 import { useEffect, useRef, useState } from 'react'
 import type { mountShowroom, Status } from '../engine/showroom'
 import { profiles, type Quality } from '../config/quality'
 import { finishes, useDisplay } from './store'
 
+const Setup = lazy(() => import('./Setup'))
 const icons = {
   settings: (
     <>
@@ -102,14 +105,18 @@ function Settings({ close, reset }: { close: () => void; reset: () => void }) {
 }
 
 export function App() {
-  const [driving, setDriving] = useState(false)
+  const [driving, setDriving] = useState<SoloSettings | boolean>(false)
   return driving ? (
-    <Drive exit={() => setDriving(false)} />
+    <Drive
+      settings={typeof driving === 'object' ? driving : undefined}
+      exit={() => setDriving(false)}
+    />
   ) : (
-    <Showroom enter={() => setDriving(true)} />
+    <Showroom enter={setDriving} />
   )
 }
-function Showroom({ enter }: { enter: () => void }) {
+function Showroom({ enter }: { enter: (mode: true | SoloSettings) => void }) {
+  const [setup, configure] = useState(false)
   const resetCamera = useRef<(() => void) | undefined>(undefined)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<Status>('loading')
@@ -204,12 +211,17 @@ function Showroom({ enter }: { enter: () => void }) {
               </h1>
             </div>
             <div className="launch">
-              <button onClick={enter} className="start">
-                Test Drive{' '}
-                <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <path d="M4 4l8 8-8 8m10-16 8 8-8 8" />
-                </svg>
-              </button>
+              <div className="modes">
+                <button onClick={() => configure(true)} className="start">
+                  Solo Race
+                </button>
+                <button onClick={() => enter(true)} className="start practice">
+                  Test Drive{' '}
+                  <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <path d="M4 4l8 8-8 8m10-16 8 8-8 8" />
+                  </svg>
+                </button>
+              </div>
               <div className="hint">
                 {!touch && <Icon name="mouse" />}
                 {touch ? 'Swipe' : 'Drag'} to rotate
@@ -232,6 +244,11 @@ function Showroom({ enter }: { enter: () => void }) {
               </div>
             </div>
           </footer>
+          {setup && (
+            <Suspense fallback={<div className="cover">Preparing race setup…</div>}>
+              <Setup start={enter} close={() => configure(false)} />
+            </Suspense>
+          )}
           {settings && (
             <Settings reset={() => resetCamera.current?.()} close={() => setSettings(false)} />
           )}

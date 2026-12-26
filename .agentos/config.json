@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "revision": "2cf150ff771a9b230bae4602cab83ac2c7a686d8",
+  "profile": "frontend",
+  "project": "nitro-x",
+  "entry": "AGENTS.md",
+  "workflow": "AGENTOS.md",
+  "state": "docs/handoff.md",
+  "reports": "docs/phase-3.md",
+  "gates": [1, 2, 3, 5, 7],
+  "reserved": [6, 8],
+  "reviews": ["Physics", "Game AI", "Performance", "UI", "QA", "Security", "Documentation"]
+}

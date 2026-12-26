@@ -1,5 +1,61 @@
 # Performance budgets
 
+## Phase 3 · Solo Race
+
+Windows 11, Ryzen AI 7 350 and integrated Radeon 860M via ANGLE D3D11. Installed headless Chrome 159.0.8154.113 at 1360×800, DPR 1, High. Build with `npm run build`. Use `npm run measure` for the free-drive comparison and `npm run measure:race` for the matrix below. Both serve a production build under /nitro-x/ on port 4189. Run them separately. Each race begins at the actual grid. The script holds W after GO, allowing barrier contact. In the Hard sessions it adds Space above 48 km/h. The boosted counter reached four concurrent users in both. The results capture comes from the uninterrupted three-minute run. Medium uses no player boost and no simultaneous activation was requested.
+
+A fresh Phase 2 build at 0f26a79 measured 60.00 frames/s over 35 seconds, mean 16.67 ms, p95 17.3, p99 17.5 and max 18.0 ms. Tick cost was 0.26–0.48 ms, rendering submission 1.02–1.29 ms, with 82–91 draws, 136,110–140,038 triangles, 76 geometries and 18–21 textures. After five returns, collected heap went from 12.47 to 13.22 MB. Historical measurements follow below.
+
+The Phase 3 repeat of that same 35-second free drive averaged 60.00 FPS, mean 16.67 ms, p95 17.0, p99 17.4 and max 17.7 ms. It submitted 82–90 draws and 136,110–140,038 triangles with 76 geometries and 18–21 textures. Collected heap rose from 12.52 to 13.69 MB across five returns. Each return showed 96 DOM nodes, 195 listeners and a freed world with zero tracked geometries or textures.
+
+The repeat cost more CPU time (0.36–0.72 ms/tick and 1.55–2.65 ms/submission). First drive entry took 2.29 s versus 1.32 s on the Phase 2 run. Even the unchanged, independently cached Rapier import took 460 ms versus 174 ms. Runs were hours apart with power state uncontrolled. Treat load time as an open comparison for matched power conditions. The one-car path creates no race, opponents or pickups. The AgentOS validator runs in Node after bundling.
+
+### Native browser frame intervals
+
+| Scenario                       | Frames |   FPS | Mean ms | p95 ms | p99 ms | Max ms | Over 33.34 ms |
+| ------------------------------ | -----: | ----: | ------: | -----: | -----: | -----: | ------------: |
+| Test Drive · 10 s              |    600 | 60.10 |   16.64 |   16.8 |   17.2 |   33.4 |             1 |
+| 2 cars · 10 s                  |    599 | 59.95 |   16.68 |   17.3 |   33.3 |   33.5 |             3 |
+| 3 cars · 10 s                  |    599 | 60.00 |   16.67 |   17.1 |   17.4 |   17.7 |             0 |
+| 4 cars · 10 s                  |    600 | 60.00 |   16.67 |   17.2 |   17.6 |   18.2 |             0 |
+| 4 cars with nitro · about 12 s |    717 | 60.00 |   16.67 |   17.2 |   17.4 |   17.8 |             0 |
+| 4 cars with nitro · 180 s      | 10,815 | 59.99 |   16.67 |   17.3 |   17.6 |   33.6 |            12 |
+
+### CPU, rendering and memory
+
+Per-tick and per-frame costs are ranges of approximately one-second sample averages in milliseconds. Total tick includes clock, controllers, physics, progression and pickups. Fleet includes impulse application, world step and pose reads. Bot timing also includes command selection and boost decisions. The Test Drive measurement combines clock and world work. Rendering records CPU submission only. GPU completion, VRAM bytes and physical mobile performance remain unmeasured.
+
+| Scenario    | Total tick  | Fleet       | Bot and input | Render    | Draws   | Triangles       |
+| ----------- | ----------- | ----------- | ------------- | --------- | ------- | --------------- |
+| Test Drive  | 0.411–0.561 | Combined    | —             | 0.97–1.92 | 84–87   | 139,748–140,034 |
+| 2           | 0.462–0.635 | 0.389–0.543 | 0.033–0.057   | 1.34–2.02 | 111–137 | 171,540–182,725 |
+| 3           | 0.546–0.716 | 0.446–0.579 | 0.048–0.082   | 1.70–2.55 | 104–181 | 167,076–223,305 |
+| 4           | 0.649–0.834 | 0.552–0.692 | 0.032–0.097   | 1.93–2.64 | 93–189  | 140,282–245,573 |
+| 4 boosted   | 0.565–0.728 | 0.462–0.633 | 0.023–0.093   | 1.68–2.58 | 89–211  | 136,535–245,705 |
+| 4 sustained | 0.631–1.157 | 0.511–1.031 | 0.020–0.102   | 1.59–3.50 | 85–211  | 136,154–245,705 |
+
+| Scenario    | Geometries | Textures | Collected JS MB in scene → showroom |
+| ----------- | ---------: | -------: | ----------------------------------: |
+| Test Drive  |         76 |    18–20 |                       13.32 → 12.41 |
+| 2           |        121 |    22–24 |                       14.23 → 12.78 |
+| 3           |        163 |    25–27 |                       14.63 → 12.83 |
+| 4           |        205 |    28–30 |                       15.06 → 12.88 |
+| 4 boosted   |    205–215 |    28–31 |                       15.04 → 12.89 |
+| 4 sustained |    205–226 |    28–32 |                       15.45 → 13.15 |
+
+Every scenario reported a freed world and zero renderer geometries and textures on exit. Counters sample individual frames and vary with culling and first use. Peak draw count increases in the pack. Lower opponent mesh subdivisions, distance proxies and batched token meshes limit this cost. The initial two-, three- and four-car launches had single-frame stalls of 150, 166.5 and 183.4 ms. CPU samples implicated the first physics step. Priming the collision world at load and restoring the grid reduced those launch maxima to 33.5, 17.7 and 18.2 ms. Frame times still occasionally exceed budget. Different power and scheduling conditions can affect comparisons.
+
+The gzip budget check counted 223,962 bytes for startup and 1,663,136 extra for drive versus 219,107 and 1,657,831 in Phase 2. Setup is lazy and separately loads its UI and the shared circuit definition. The compat module retains its Vite advisory. There are no new package dependencies. The static workflow check runs after build and found no AgentOS content in dist.
+
+### Rematch resource check
+
+Run `npm run measure:race -- --rematches`. This separate lifecycle test plays a one-minute race and clicks Rematch ten times on the results screen. It feeds the presentation clock 100 ms per callback, advancing six actual fixed ticks per frame. It samples cadence independently from native browser timestamps. This compresses 11 races into a stress test and does not reproduce the wall time of eleven ordinary races.
+
+- First race cadence was 58.26 FPS. Rematches 1–10 measured 59.99–60.00 native callbacks/s, p95 17.2–17.3 ms, p99 17.4–17.6 ms and longest interval 18.9 ms.
+- Rematch sample averages ranged from 0.207–0.820 ms/tick total, 0.172–0.748 ms fleet, 0.003–0.042 ms pilots and input, and 1.31–4.15 ms/render submission. Samples showed 76–212 draws and 128,145–246,081 triangles.
+- Each result had four rows, one highlighted player and 0:00 remaining. The world release counter reached ten. All ten rematches held 220 renderer geometries and 32 textures, 428 DOM nodes, 232 listeners and 22,364,035 backing bytes. The final exit freed the eleventh world and returned geometry and texture counters to zero.
+- Post-collection JS heap was 15.03 MB at the first result, 15.21 MB at rematch one, 15.42 MB at five and 15.60 MB at ten. After returning to the showroom it was 13.58 MB. This small upward drift warrants longer retained-object profiling. Stable tracked resources alone cannot prove absence of leaks.
+
 ## Phase 2 · Neon City
 
 Run `npm run build` then `npm run measure` with installed Chrome and port 4189 free. The script measures the production preview, waits for showroom rotation, then enters Test Drive five times. It samples browser animation frames under full throttle for nine seconds on the first visit and 35 seconds on the second. The longer run includes barrier contact with no steering. The two-lap physics test is separate. The three remaining visits exercise loading and disposal.

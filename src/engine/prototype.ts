@@ -34,7 +34,7 @@ function profile(x: number, index: number) {
   return T.MathUtils.lerp(a[index]!, b[index]!, (x - a[0]!) / (b[0]! - a[0]!))
 }
 
-export function buildPrototype(rigged = false) {
+export function buildPrototype(rigged = false, opponent = false) {
   const wheels: { pivot: T.Group; rotor: T.Group; front: boolean }[] = []
   const m = new Model()
   const paint = metal(0xb5ff28, 0.62, 0.211)
@@ -47,7 +47,7 @@ export function buildPrototype(rigged = false) {
   const glass = metal(0x071326, 0.69, 0.095)
   const led = new T.MeshBasicMaterial({ color: 0xf1ffff })
   const red = new T.MeshBasicMaterial({ color: 0xff1738 })
-  const xs = sample(184).map((t) => -2.34 + 4.6 * t)
+  const xs = sample(opponent ? 92 : 184).map((t) => -2.34 + 4.6 * t)
   // Wheels and headers share their geometry on both sides.
   for (const s of [-1, 1]) {
     const p = (x: number, y: number, z: number): Point => [x, y, z * s]
@@ -92,9 +92,17 @@ export function buildPrototype(rigged = false) {
       const z = a < 0 ? 0.918 : 0.949
       const wm = rigged ? new Model() : m
       const disk = (mat: T.Material, r: number, d: number, offset: number) =>
-        wm.add(mat, new T.CylinderGeometry(r, r, d, 56), p(a, axle, z + offset), [pi / 2, 0, 0])
+        wm.add(mat, new T.CylinderGeometry(r, r, d, opponent ? 24 : 56), p(a, axle, z + offset), [
+          pi / 2,
+          0,
+          0,
+        ])
       const ring = (mat: T.Material, r: number, tube: number, offset: number) =>
-        wm.add(mat, new T.TorusGeometry(r, tube, 8, 64), p(a, axle, z + offset))
+        wm.add(
+          mat,
+          new T.TorusGeometry(r, tube, opponent ? 5 : 8, opponent ? 28 : 64),
+          p(a, axle, z + offset),
+        )
       disk(rubber, 0.378, 0.18, 0)
       ring(rubber, 0.33, 0.053, 0.062)
       ring(carbon, 0.341, 0.004, 0.111)

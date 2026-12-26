@@ -1,6 +1,19 @@
 # NITRO-X
 
-An original browser-based 3D arcade racing project. Phase 2 brings the APEX GT to **Neon City · Circuit 01**, a 2.06 km banked street circuit. Choose a finish in the WebGL 2 showroom and select **Test Drive**.
+Race the APEX GT through **Neon City · Circuit 01**, a 2.06 km banked street circuit. Choose **Solo Race** in the showroom to face one to three computer drivers. **Test Drive** still opens the circuit for untimed practice.
+
+![Four cars waiting for the start](docs/screenshots/race-grid.jpg)
+
+## Solo Race
+
+1. Pick 1, 3, 5 or 10 minutes, 2–4 total racers, and Easy, Medium or Hard opponents. Choose your paint and graphics quality.
+2. Select **Start race**. Hold the accelerator during the three-second countdown to launch at GO.
+3. Follow the chevrons. Drive through green bolts to add 35 percentage points to your initial 30% nitro. Hold Space while accelerating, or press the lightning button alongside the pedal. A full tank lasts four seconds.
+4. Cover the most valid distance before time expires. The game counts complete laps and distance through the current lap. Backtracking loses ground. R recovers to the last valid gate. Use Pause to restart, or choose Rematch after the results.
+
+[Setup](docs/screenshots/race-setup.jpg) · [Race](docs/screenshots/race-pack.jpg) · [Pickup](docs/screenshots/pickup.jpg) · [Boost](docs/screenshots/activation.jpg) · [Pause](docs/screenshots/race-pause.jpg) · [Results](docs/screenshots/results.jpg) · [Touch controls](docs/screenshots/touch-pack.jpg)
+
+## Test Drive
 
 ![APEX GT on the Neon City starting grid](docs/screenshots/drive-desktop.jpg)
 
@@ -10,17 +23,18 @@ Emulated touch layouts · [Balanced](docs/screenshots/drive-landscape.jpg) · [L
 
 ## Drive
 
-| Action              | Keyboard       | Touch                 |
-| ------------------- | -------------- | --------------------- |
-| Accelerate          | W or ↑         | Tall green pedal      |
-| Brake, then reverse | Hold S or ↓    | Hold the short pedal  |
-| Steer               | A / D or ← / → | Left and right arrows |
-| Reset at the grid   | R              | Circular arrow        |
-| Pause or resume     | Escape         | Pause, then Resume    |
+| Action              | Keyboard         | Touch                 |
+| ------------------- | ---------------- | --------------------- |
+| Accelerate          | W or ↑           | Tall green pedal      |
+| Brake, then reverse | Hold S or ↓      | Hold the short pedal  |
+| Steer               | A / D or ← / →   | Left and right arrows |
+| Nitro during a race | Space + throttle | Bolt + accelerator    |
+| Recover / reset     | R                | Circular arrow        |
+| Pause or resume     | Escape           | Pause, then Resume    |
 
 Accelerate into Pulse Tunnel. Use the 150, 100 and 50 metre boards to judge braking for the sweeping right turn. Follow the green chevrons through the switchback and the harbour crossing, then drive through the chequered line to continue around the circuit.
 
-Steering and throttle work together. Pause to change graphics quality, reset or return to the showroom. Your paint and quality choices carry across modes in this session. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Space is reserved for Phase 3. This prototype has no scoring, opponents, audio or networking.
+Steering and throttle work together. Pause to change graphics quality, reset or return to the showroom. Your paint and quality choices carry across modes in this session. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Solo races run locally. Audio and online play remain future work.
 
 ## Showroom
 
@@ -42,14 +56,16 @@ Open [the showroom](http://127.0.0.1:5173/nitro-x/). Drag, swipe or focus the ca
 
 ## Verify
 
-| Command            | Result                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `npm run verify`   | Lint, format check, unit and integration tests, strict type check, production build, size gate and Playwright |
-| `npm run format`   | Format tracked source and docs                                                                                |
-| `npm run build`    | Generate static assets in `dist/`                                                                             |
-| `npm run preview`  | Serve the build at [the Pages subpath](http://localhost:4173/nitro-x/)                                        |
-| `npm run test:e2e` | Launch a fresh preview on port 4173 against an existing build                                                 |
-| `npm run measure`  | Measure the showroom, driving and five drive sessions in installed Chrome on port 4189 after building         |
+| Command                | Result                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run verify`       | Lint, format check, unit and integration tests, strict type check, production build, size gate and Playwright                     |
+| `npm run format`       | Format tracked source and docs                                                                                                    |
+| `npm run build`        | Generate static assets in `dist/`                                                                                                 |
+| `npm run preview`      | Serve the build at [the Pages subpath](http://localhost:4173/nitro-x/)                                                            |
+| `npm run test:e2e`     | Launch a fresh preview on port 4173 against an existing build                                                                     |
+| `npm run agentos`      | Validate development workflow records and distribution isolation after building                                                   |
+| `npm run measure:race` | Benchmark the High preview from free drive through a three-minute race. Append `-- --rematches` for accelerated lifecycle testing |
+| `npm run measure`      | Measure the showroom, driving and five drive sessions in installed Chrome on port 4189 after building                             |
 
 Stop any preview on 4173 before running browser tests. On Linux use `npm run browsers -- --with-deps`. Browser binaries stay in the ignored project-local `.playwright/` folder. No backend, environment file or API key is required.
 
@@ -59,6 +75,7 @@ Stop any preview on 4173 before running browser tests. On Linux use `npm run bro
 
 ## Engineering guide
 
+- [Phase 3 traceability](docs/phase-3.md) and [Raptors Way adaptation](AGENTOS.md)
 - [Working agreement](AGENTS.md) and [phase gates](docs/roadmap.md)
 - [Architecture and dependency decisions](docs/architecture.md) and [online design](docs/networking.md)
 - [Performance budgets and procedure](docs/performance.md)

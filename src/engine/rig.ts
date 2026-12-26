@@ -43,8 +43,8 @@ export function animateWheels(
     rotor.rotation.z = spin
   }
 }
-export function createRig(color: string) {
-  const { car, paint, wheels, brakeLights, headlights } = buildPrototype(true)
+export function createRig(color: string, opponent = false) {
+  const { car, paint, wheels, brakeLights, headlights } = buildPrototype(true, opponent)
   paint.color.set(color)
   headlights.color.setHex(0xe2faff)
   const root = new T.Group(),
@@ -134,6 +134,16 @@ export function createRig(color: string) {
   spill.rotation.x = -Math.PI / 2
   spill.position.set(0, 0.056, 2.36)
   root.add(spill)
+  // Keep the silhouette and lamp state at distance with a compact three-finish mesh.
+  const proxy = new Model()
+  if (opponent) {
+    proxy.box(paint, [2, 0.66, 4.52], [0, 0.48, 0])
+    proxy.box(black, [1.65, 0.47, 2.4], [0, 0.94, 0.1])
+    proxy.box(brakeLights, [1.86, 0.095, 0.1], [0, 0.65, 2.26])
+  }
+  const far = proxy.finish()
+  far.visible = false
+  root.add(far)
   const surface = emptyFrame()
   const count = 30
   const points = new Float32Array(count * 3).fill(-100)
@@ -195,6 +205,10 @@ export function createRig(color: string) {
   return {
     root,
     surface,
+    detail(near: boolean) {
+      body.visible = near
+      far.visible = !near
+    },
     quality(tier: number) {
       dust.visible = tier > 0
       contact.visible = tier === 3
