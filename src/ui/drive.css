@@ -138,31 +138,44 @@ output {
 .keys kbd:nth-child(n + 5) {
   margin-left: 12px;
 }
+.location span {
+  display: block;
+  font: 700 10px Arial;
+  letter-spacing: 0.21em;
+  margin-top: 6px;
+  color: #d9e0ef;
+}
+.location img {
+  align-self: flex-start;
+}
 .map {
-  width: 162px;
-  height: 44px;
+  width: 164px;
+  height: 102px;
   left: var(--edge);
-  border: 3px solid #ffffff9e;
-  border-radius: 24px;
-  box-shadow:
-    0 1px 4px #02050960,
-    inset 0 1px 4px #02050960;
+  filter: drop-shadow(0 2px 4px #05080b);
+}
+.map svg {
+  width: 100%;
+  height: 100%;
+  stroke: #f1f5ffbb;
+  stroke-width: 3.8px;
 }
 [data-position] {
   position: absolute;
-  left: calc(50% - 6px);
-  top: calc(50% - 6px);
+  top: -6px;
+  left: -6px;
   background: var(--volt);
-  width: 12px;
-  height: 12px;
-  box-shadow: 0 0 9px #0c0f16;
-  border: 2px solid var(--black);
+  border: 2px solid #0a0f18;
+  box-shadow: 0 0 12px var(--volt);
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
 }
 .pause {
   position: absolute;
   inset: 0;
-  background: #020610ba;
+  background: linear-gradient(90deg, #020610e3, #020610aa, #020610e3);
+  backdrop-filter: blur(7px);
   display: grid;
   place-items: center;
   overflow: auto;
@@ -170,7 +183,7 @@ output {
 }
 .pause > div {
   text-align: center;
-  min-width: min(300px, 85vw);
+  width: min(340px, 85vw);
 }
 .pause small {
   color: var(--volt);
@@ -265,7 +278,6 @@ output {
   }
 }
 @media (pointer: coarse), (max-width: 620px) {
-  .map,
   .keys {
     display: none;
   }
@@ -339,5 +351,98 @@ output {
   .drive .location {
     font-size: 12px;
     gap: 7px;
+  }
+}
+.quality {
+  background: #101620bd;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 9px;
+  font-size: 14px;
+  padding-left: 16px;
+}
+.quality select {
+  border-radius: 0;
+  min-width: 128px;
+  font-weight: bold;
+}
+.pause button:not(.reset) {
+  background: #101620bd;
+}
+.pause button:hover {
+  border-color: var(--volt);
+}
+.drive .cover {
+  background: radial-gradient(ellipse at center, #181e2a, #080a0b 70%);
+  gap: 18px;
+}
+.drive .cover .logo {
+  gap: 0;
+  transform: skew(-10deg);
+}
+.drive .cover span {
+  color: #98a2af;
+  font-size: 13px;
+}
+.drive .cover button {
+  margin-top: 12px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drive .telemetry {
+    animation: enter 0.42s ease-out;
+  }
+  .drive canvas {
+    animation: enter 0.35s ease-out;
+  }
+  .pause > div {
+    animation: enter 0.18s ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .map {
+    display: block;
+    top: max(65px, calc(env(safe-area-inset-top) + 53px));
+    left: max(var(--edge), env(safe-area-inset-left));
+    transform-origin: top left;
+    transform: scale(0.62);
+  }
+  .location span {
+    font-size: 8px;
+  }
+  output {
+    top: 132px;
+  }
+}
+@media (max-height: 450px) {
+  .pause {
+    padding: 8px;
+  }
+  .pause h1 {
+    margin: 6px 0;
+    font-size: 30px;
+  }
+  .pause button,
+  .pause .quality {
+    margin-top: 5px;
+  }
+  .pause .reset {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 440px) and (orientation: portrait) {
+  .map {
+    transform: scale(0.46);
   }
 }

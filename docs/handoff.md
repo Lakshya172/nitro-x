@@ -1,27 +1,30 @@
 # Checkpoint and handoff
 
-## Phase 1 · Test Drive
+## Phase 2 · Neon City
 
-[Phase 0](https://github.com/Lakshya172/nitro-x/pull/1) merged at `7ec33a3`. Its [main workflow](https://github.com/Lakshya172/nitro-x/actions/runs/51927180306) succeeded. Phase 1 lives on `feat/phase-1-driving-engine`. Check [pull requests](https://github.com/Lakshya172/nitro-x/pulls) and [Actions](https://github.com/Lakshya172/nitro-x/actions) for review and build status. Main requires a current verify check and PR including for admins. Owner approval is required before merging. Pages publishes only a verified main push.
+[Phase 0](https://github.com/Lakshya172/nitro-x/pull/1) and [Phase 1](https://github.com/Lakshya172/nitro-x/pull/2) merged. Phase 2 started from the verified Phase 1 merge `e9d1924` on `feat/phase-2-neon-city-circuit`. Check [open reviews](https://github.com/Lakshya172/nitro-x/pulls) and [Actions](https://github.com/Lakshya172/nitro-x/actions) for current status. Only an owner-approved merge and verified main push can release this branch.
 
-- Reproduce using the [README](../README.md). Choose paint and graphics settings before entry. Test Drive loads its own scene and Rapier. Drive down the straight, steer, brake, test an impact, reset and use the pause menu to return. Verify paint persists. F3 toggles developer telemetry.
-- [Architecture](architecture.md) explains input, impulses, the static and dynamic builds of the same model, visual suspension, pose interpolation and disposal. [Measurements](performance.md) include transfer budgets, CPU samples and warm/cold switches.
-- The local checks covered clean install, audit, lint, formatting, strict type checking, production build, 11 Vitest checks and 8 Playwright scenarios. Identical tick-indexed input yielded identical final poses at 30, 60, 90 and 120 Hz. Browser cases cover keyboard and emulated multi-touch, cancellation, orientation, focus, visibility, pause, reverse, reset, WebGL failure/recovery, resource teardown and Pages URLs.
-- The earlier bootstrap was `5055851`. Phase 0 introduced the independent WebGL 2 showroom, display preferences, project workflow, contracts and static hosting. No game backend, external account or billing is configured.
+Follow the [README](../README.md) to start locally. Pick a finish, enter Test Drive and accelerate through the [tunnel](screenshots/tunnel.jpg). Brake for [Skyline Bend](screenshots/corner.jpg). Try the switchback at about 90 km/h. Cross the harbour, slow down for the final right turn and continue through the grid. Pause to change quality. Check reset and return to the showroom. F3 toggles developer telemetry.
+
+Codex performed the local implementation and review across graphics, gameplay, UI, performance, asset provenance and delivery. Owner review is pending. The local checks cover clean installation, Chromium setup, audit, lint, formatting, strict type checking, production build and bundle budgets.
+
+- 16 Vitest checks cover replay at 30/60/90/120 Hz, dropped frames, pause, input, vehicle dynamics, impacts, geometry, aligned edges, grid, yaw wrapping, camera clearance and two consecutive simulated laps at about 25 m/s. The steering fixture lives only in the tests.
+- Nine Playwright scenarios cover the production subpath, deferred loading, keyboard and emulated multi-touch, pointer cancellation, rotation, pause, reset, reverse, live graphics tiers, context loss, recovery, mode changes and resource disposal.
+- [Measurements](performance.md) include the Phase 1 comparison, sustained throttle, warm entries and a separate 20-visit teardown probe. [Architecture](architecture.md) covers coordinates, rendering, physics and presentation. [Assets](assets.md) records original artwork and third-party terms. No dependencies or CI permissions changed.
+- [Desktop High](screenshots/drive-desktop.jpg) and [Ultra](screenshots/ultra.jpg) use Chrome at 1440×900. [Balanced](screenshots/drive-landscape.jpg) and [Low](screenshots/low.jpg) use touch emulation at 844×390. [Portrait](screenshots/drive-phone.jpg) uses 390×844. Touch screenshots use DPR 1.5 with the selected render cap.
 
 ## Known issues and risk register
 
-| Risk                    | Priority | Owner and mitigation                                                                                                                                                                     |
-| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Device coverage         | High     | QA and mobile must check physical Android, iPhone, tablet, Safari, thermal behavior and orientation interruptions. Current touch checks are emulated in Chromium.                        |
-| Runtime cost            | High     | Performance should measure ten-minute sessions and repeated restarts. The short capture covers straight-line driving on one integrated GPU.                                              |
-| First drive transfer    | Medium   | Engineering should evaluate separately served WASM. The lazy compat chunk triggers Vite's size warning and first entry takes longer than subsequent visits.                              |
-| Camera and handling     | Medium   | Gameplay should validate long slides, extreme barrier contacts and reverse. Ground is flat, suspension is visual, gears approximate speed bands, and clearance assumes stadium geometry. |
-| Visual detail           | Medium   | Graphics should tune the wheel arches at high steering lock, refine materials, add LODs and validate visibility under the next track's lighting.                                         |
-| Recovery                | Medium   | QA should stress context loss and memory use over extended runs. WebGL and fullscreen depend on browser and driver support.                                                              |
-| Hosting and online play | High     | Release must check assets after the next approved Pages deploy. Multiplayer and security must validate trust, access rules, abuse limits, relay coverage and quotas before provisioning. |
-| Dependency changes      | Medium   | Architecture should recheck TypeScript peers, audit, notices and both bundle limits on upgrades.                                                                                         |
+| Risk                    | Priority | Owner and mitigation                                                                                                                                                                                                             |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device coverage         | High     | QA should test physical Android, iPhone, tablet and Safari for thermal behavior, touch latency and interruptions.                                                                                                                |
+| Runtime cost            | High     | Performance should capture long-session GPU timings and retained objects. Post-collection heap still grew slightly in later visits.                                                                                              |
+| First drive             | Medium   | Engineering should profile standalone WASM against the large lazy compat module on a slow connection.                                                                                                                            |
+| Camera and handling     | Medium   | Stress sliding in reverse against a wall. The camera query covers deck and boundaries. Very close impacts can frame the roof tightly. Suspension is visual and gears are speed bands.                                            |
+| Visual detail           | Medium   | Low shows stair-stepping on fine luminous edges. Distant windows can shimmer. The skyline uses repeated façades. The viaduct has a level centreline. The contact shadow and local rail glow approximate more expensive lighting. |
+| Recovery and release    | High     | Recheck context recovery and the live subpath after an approved release. Roll back through a verified, approved revert PR.                                                                                                       |
+| Dependencies and access | Medium   | Recheck peer compatibility, notices, audit and transfer limits on upgrades. No backend, billing, or network gameplay is provisioned.                                                                                             |
 
-## Next milestone
+## Phase boundary
 
-After explicit approval and authorization, create a new Phase 2 branch from reviewed main. Replace the test ground with a continuous circuit, tune a rigged production vehicle and chase camera, and validate all profiles. Keep game rules, bots, nitro and online services within their [scheduled phases](roadmap.md). Roll back any released regression through an approved revert PR.
+Keep the branch in review. Lap scoring, pickups, nitro, bots, race rules and networking are outside this change. Later [milestones](roadmap.md) require separate authorization.

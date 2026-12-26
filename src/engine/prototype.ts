@@ -37,14 +37,14 @@ function profile(x: number, index: number) {
 export function buildPrototype(rigged = false) {
   const wheels: { pivot: T.Group; rotor: T.Group; front: boolean }[] = []
   const m = new Model()
-  const paint = metal(0xb5ff28, 0.55, 0.274)
-  const rubber = metal(0x17191b, 0.02, 0.72),
+  const paint = metal(0xb5ff28, 0.62, 0.211)
+  const rubber = metal(0x101114, 0.04, 0.77),
     carbon = metal(0x15171b, 0.36, 0.38)
   const intake = metal(0x030408, 0.07, 0.87),
     seam = metal(0x070907, 0.1, 0.5)
-  const alloy = metal(0x646870, 0.91, 0.3),
-    rim = metal(0x525763, 0.78, 0.18)
-  const glass = metal(0x05080d, 0.78, 0.185)
+  const alloy = metal(0x9aa4b2, 0.89, 0.235),
+    rim = metal(0x46556a, 0.84, 0.17)
+  const glass = metal(0x071326, 0.69, 0.095)
   const led = new T.MeshBasicMaterial({ color: 0xf1ffff })
   const red = new T.MeshBasicMaterial({ color: 0xff1738 })
   const xs = sample(184).map((t) => -2.34 + 4.6 * t)
@@ -98,6 +98,8 @@ export function buildPrototype(rigged = false) {
       disk(rubber, 0.378, 0.18, 0)
       ring(rubber, 0.33, 0.053, 0.062)
       ring(carbon, 0.341, 0.004, 0.111)
+      ring(rubber, 0.355, 0.003, 0.108)
+      ring(rim, 0.306, 0.003, 0.122)
       disk(intake, 0.308, 0.01, 0.105)
       disk(alloy, 0.228, 0.012, 0.112)
       ring(rim, 0.285, 0.018, 0.116)
@@ -238,6 +240,9 @@ export function buildPrototype(rigged = false) {
         p(-1.855 + i * 0.083, 0.62 + i * 0.015, 0.364 - i * 0.006),
         [0, 0, 0.17],
       )
+    m.line(seam, [p(1.35, 0.959, 0.692), p(1.86, 0.888, 0.767), p(2.19, 0.842, 0.73)], 0.004)
+    for (let k = 0; k < 4; k++)
+      m.box(led, [0.009, 0.036, 0.018], p(-2.362, 0.481, 0.57 + k * 0.062))
     // Front lamp apertures and twin LED strips.
     m.surface(carbon, [
       [p(-2.355, 0.504, 0.385), p(-2.355, 0.419, 0.465)],
@@ -296,6 +301,8 @@ export function buildPrototype(rigged = false) {
     ],
   ])
   for (let j = -8; j <= 8; j++) m.box(carbon, [0.017, 0.192, 0.009], [-2.38, 0.25, j * 0.05])
+  for (let j = 0; j < 5; j++)
+    m.box(rim, [0.012, 0.006, 0.88 + j * 0.038], [-2.392, 0.33 - j * 0.038, 0])
   m.box(paint, [0.19, 0.65, 1.833], [2.164, 0.488, 0])
   m.box(intake, [0.11, 0.148, 1.813], [2.212, 0.664, 0])
   m.box(carbon, [0.137, 0.25, 1.781], [2.217, 0.273, 0])

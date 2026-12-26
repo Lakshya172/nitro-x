@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { profiles, type Quality } from '../config/quality'
 import { useDisplay } from './store'
 import type { mountDrive } from '../engine/drive'
 import type { Status } from '../engine/showroom'
@@ -39,6 +40,8 @@ export function Drive({ exit }: { exit: () => void }) {
   const root = useRef<HTMLElement>(null)
   const session = useRef<ReturnType<typeof mountDrive>>(undefined)
   const [status, report] = useState<Status>('loading')
+  const quality = useDisplay((s) => s.quality)
+  const [stage, setStage] = useState('Loading engine')
   const [paused, pause] = useState(false)
   useEffect(() => {
     let active = true
@@ -46,7 +49,16 @@ export function Drive({ exit }: { exit: () => void }) {
     void import('../engine/drive')
       .then(async (engine) => {
         if (!active) return
+        setStage('Initializing physics')
+        const begin = performance.now()
         await engine.initPhysics()
+        performance.clearMeasures('physics-init')
+        performance.measure('physics-init', { start: begin })
+        if (!active) return
+        setStage('Preparing circuit')
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        )
         if (active && root.current)
           session.current = engine.mountDrive(root.current, useDisplay.getState(), report, pause)
       })
@@ -63,12 +75,15 @@ export function Drive({ exit }: { exit: () => void }) {
   }, [])
   return (
     <main className="drive" ref={root}>
-      <canvas aria-label="Test drive on the proving ground" />
+      <canvas aria-label="Test drive on Neon City Circuit 01" />
       <div className="telemetry" hidden={status !== 'ready' || paused}>
         <header>
           <div className="location">
             <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
-            Test Drive
+            <div>
+              Neon City <em>01</em>
+              <span data-sector="" />
+            </div>
           </div>
           <nav aria-label="Driving controls">
             <button
@@ -92,6 +107,9 @@ export function Drive({ exit }: { exit: () => void }) {
           </nav>
         </header>
         <div className="map">
+          <svg viewBox="0 0 164 102" aria-label="Neon City circuit map">
+            <path data-route="" />
+          </svg>
           <div data-position="" />
         </div>
         <div className="speedometer">
@@ -115,7 +133,7 @@ export function Drive({ exit }: { exit: () => void }) {
       {status === 'ready' && paused && (
         <div className="pause" role="dialog" aria-label="Paused">
           <div>
-            <small>Test Drive</small>
+            <small>Neon City / 01</small>
             <h1>Paused</h1>
             <button className="reset" autoFocus onClick={() => session.current?.pause(false)}>
               Resume
@@ -128,6 +146,23 @@ export function Drive({ exit }: { exit: () => void }) {
             >
               Reset vehicle
             </button>
+            <label className="quality">
+              Graphics quality
+              <select
+                value={quality}
+                onChange={(e) => {
+                  const next = e.target.value as Quality
+                  useDisplay.setState({ quality: next })
+                  session.current?.changeQuality(next)
+                }}
+              >
+                {Object.keys(profiles).map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button onClick={exit}>Return to showroom</button>
           </div>
         </div>
@@ -140,7 +175,8 @@ export function Drive({ exit }: { exit: () => void }) {
           {status === 'loading' ? (
             <>
               <div className="load" />
-              <small>Preparing test drive</small>
+              <small>Neon City / 01</small>
+              <span>{stage}…</span>
             </>
           ) : (
             <p>
@@ -148,7 +184,7 @@ export function Drive({ exit }: { exit: () => void }) {
                 ? 'Graphics connection lost. Waiting for recovery…'
                 : status === 'unsupported'
                   ? 'WebGL 2 is unavailable.'
-                  : 'Could not load the proving ground.'}
+                  : 'Could not load Neon City.'}
             </p>
           )}
           <button onClick={exit}>Return to showroom</button>
