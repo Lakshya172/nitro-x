@@ -1,10 +1,22 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-const assets = readdirSync('dist/assets')
-const js = assets.filter((name) => name.endsWith('.js'))
-const bytes = js.reduce(
-  (sum, name) => sum + gzipSync(readFileSync('dist/assets/' + name)).length,
-  0,
-)
-console.log('Showroom JS (gzip):', bytes, 'bytes')
-if (!js.length || bytes > 250 * 1024) throw Error('Expected at most 250 KiB of compressed JS')
+const graph = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+function dependencies(key, seen = new Set()) {
+  if (!seen.has(key)) {
+    seen.add(key)
+    for (const child of graph[key].imports ?? []) dependencies(child, seen)
+  }
+  return seen
+}
+const showroom = dependencies('src/engine/showroom.ts', dependencies('index.html'))
+const drive = dependencies('src/engine/drive.ts')
+if (showroom.has('src/engine/drive.ts')) throw Error('Test Drive must load on demand')
+for (const key of showroom) drive.delete(key)
+function check(label, set, maxKiB) {
+  let bytes = 0
+  for (const key of set) bytes += gzipSync(readFileSync('dist/' + graph[key].file)).length
+  console.log(label, 'JS (gzip):', bytes, 'bytes')
+  if (!bytes || bytes > maxKiB * 1024) throw Error(label + ' exceeded its compressed budget')
+}
+check('Showroom', showroom, 250)
+check('Extra Test Drive', drive, 1750)

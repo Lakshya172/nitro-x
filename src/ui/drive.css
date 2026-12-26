@@ -1,0 +1,343 @@
+.launch {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+}
+.launch .hint {
+  position: static;
+  transform: none;
+  font-size: 10px;
+}
+.start {
+  font: 900 clamp(14px, 1.15vw, 22px) var(--display);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  background: var(--volt);
+  color: var(--black);
+  gap: 14px;
+  padding: 0 clamp(20px, 2vw, 50px);
+  transform: skew(-11deg);
+  height: clamp(46px, 6vh, 74px);
+  white-space: nowrap;
+}
+.start:hover {
+  color: var(--black);
+  background: white;
+}
+.drive {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.drive:after {
+  background: linear-gradient(#0609108a, transparent 20%, transparent 71%, #050914b0);
+}
+.drive canvas {
+  cursor: default;
+}
+.location {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 900 clamp(14px, 1.32vw, 26px) var(--display);
+  text-transform: uppercase;
+  transform: skew(-9deg);
+  text-shadow: 0 2px 7px #0e1116;
+}
+.location img {
+  width: 2em;
+  transform: skew(9deg);
+}
+.drive svg {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+.drive nav {
+  gap: 10px;
+}
+.drive button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+.speedometer,
+.keys,
+.map,
+.pads {
+  position: absolute;
+  bottom: max(6vh, env(safe-area-inset-bottom));
+}
+.speedometer {
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-end;
+  gap: 0.16em;
+  transform: skew(-11deg);
+  font-size: clamp(44px, 5.2vw, 108px);
+  padding-bottom: 0.21em;
+  text-shadow: 0 2px 8px #121620aa;
+}
+[data-speed] {
+  font: 900 1em/0.94 var(--display);
+  letter-spacing: -0.05em;
+  min-width: 2.25em;
+  text-align: right;
+}
+.speedometer span {
+  display: grid;
+  gap: 0.36em;
+  justify-items: center;
+  font: bold 0.18em Arial;
+  letter-spacing: 0.07em;
+}
+.speedometer b {
+  background: var(--volt);
+  color: #091009;
+  font: 900 1.92em var(--display);
+  text-align: center;
+  min-width: 1.52em;
+  text-shadow: none;
+}
+.revs {
+  position: absolute;
+  height: 0.093em;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(90deg, var(--volt) var(--power), #ffffff42 var(--power));
+  mask: repeating-linear-gradient(90deg, black 0 3.6%, transparent 3.6% 4.6%);
+}
+.keys,
+.tip,
+output {
+  font: bold 11px Arial;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #e7e7ed;
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.keys kbd {
+  display: inline-block;
+  padding: 6px;
+  min-width: 26px;
+  text-align: center;
+  background: #0e141bbd;
+  border: 1px solid #ffffff66;
+  border-radius: 4px;
+}
+.keys kbd:nth-child(n + 5) {
+  margin-left: 12px;
+}
+.map {
+  width: 162px;
+  height: 44px;
+  left: var(--edge);
+  border: 3px solid #ffffff9e;
+  border-radius: 24px;
+  box-shadow:
+    0 1px 4px #02050960,
+    inset 0 1px 4px #02050960;
+}
+[data-position] {
+  position: absolute;
+  left: calc(50% - 6px);
+  top: calc(50% - 6px);
+  background: var(--volt);
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 9px #0c0f16;
+  border: 2px solid var(--black);
+  border-radius: 50%;
+}
+.pause {
+  position: absolute;
+  inset: 0;
+  background: #020610ba;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px;
+}
+.pause > div {
+  text-align: center;
+  min-width: min(300px, 85vw);
+}
+.pause small {
+  color: var(--volt);
+}
+.pause h1 {
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.pause button {
+  width: 100%;
+  font-weight: bold;
+  margin-top: 9px;
+  border: 1px solid #ffffff30;
+}
+.pads,
+.tip {
+  display: none;
+}
+output {
+  position: absolute;
+  left: var(--edge);
+  top: calc(4vh + 54px);
+  font: 11px monospace;
+  background: #07080a90;
+  padding: 4px;
+}
+@media (max-width: 950px) {
+  .launch .hint,
+  .keys {
+    display: none;
+  }
+  .start {
+    padding: 0 14px;
+    gap: 4px;
+  }
+  .launch {
+    bottom: 3px;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  .start {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .start svg {
+    display: none;
+  }
+  .identity h1 {
+    font-size: 24px;
+  }
+  .identity .label {
+    gap: 6px;
+  }
+  .identity .label b {
+    display: none;
+  }
+  .palette button {
+    width: 36px;
+    min-width: 36px;
+  }
+  .palette button span {
+    height: 22px;
+    width: 65%;
+  }
+  .launch {
+    left: 45%;
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 580px) and (orientation: portrait) {
+  .launch {
+    position: static;
+    transform: none;
+    gap: 10px;
+  }
+  .launch .hint {
+    display: flex;
+    font-size: 9px;
+  }
+  .start {
+    padding: 0 25px;
+  }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .launch .hint {
+    display: none;
+  }
+  .identity {
+    top: 17dvh;
+  }
+  .palette .label {
+    margin: 0;
+  }
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .map,
+  .keys {
+    display: none;
+  }
+  .drive header {
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .pads {
+    display: flex;
+    left: max(var(--edge), env(safe-area-inset-left));
+    right: max(var(--edge), env(safe-area-inset-right));
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .pads > div {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .pads button {
+    width: clamp(59px, 8.6vw, 94px);
+    height: clamp(60px, 8.6vw, 94px);
+    background: #0a0f19ae;
+    border: 1px solid #fff9;
+    border-radius: 18px;
+    color: white;
+  }
+  .pads svg {
+    width: 32px;
+    height: 32px;
+    pointer-events: none;
+    stroke-width: 2.8;
+  }
+  .pads [data-action='accelerate'] {
+    background: var(--volt);
+    color: var(--black);
+    height: clamp(80px, 11.4vw, 125px);
+  }
+  .pads button:active {
+    color: var(--black);
+    background: white;
+  }
+  .speedometer {
+    font-size: clamp(26px, 3.8vw, 46px);
+    right: 50%;
+    transform: translateX(50%) skew(-11deg);
+    bottom: max(5vh, env(safe-area-inset-bottom));
+  }
+  output {
+    top: 64px;
+    font-size: 9px;
+  }
+}
+@media (orientation: portrait) and (pointer: coarse),
+  (max-width: 620px) and (orientation: portrait) {
+  .tip {
+    display: block;
+    position: absolute;
+    bottom: 20%;
+    text-align: center;
+    width: 100%;
+    font-size: 9px;
+  }
+  .speedometer {
+    bottom: auto;
+    top: max(13vh, 76px);
+    font-size: 36px;
+  }
+  .pads > div {
+    gap: 6px;
+  }
+  .drive .location {
+    font-size: 12px;
+    gap: 7px;
+  }
+}

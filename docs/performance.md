@@ -1,10 +1,31 @@
 # Performance budgets
 
+## Phase 1 measurements
+
+Production preview on Windows 11, Ryzen AI 7 350, Chrome 159.0.8154.113 headless with Radeon 860M via ANGLE D3D11, 1360×800, DPR 1, High. Run `npm run build` and `npm run measure` with Chrome installed. The script serves the build locally on 4189, measures showroom auto-rotation, switches three times, holds W for six seconds on the first visit and samples renderer counters once a second. Browser automation is included in switch timings.
+
+| Observation                                | Local measurement                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Showroom startup and auto-rotation         | 2.03 s from navigation to heading, 59.99 callbacks/s over five seconds                |
+| Acceleration                               | 59.83 callbacks/s, median 16.7 ms, p95 17.3 ms, longest 33.3 ms                       |
+| Clock and physics CPU time                 | 0.43–0.56 ms per tick across one-second samples                                       |
+| Rendering CPU time                         | 1.57–1.90 ms per renderer submission. GPU completion time was unavailable.            |
+| Three.js counters                          | 64–67 draws, 94,994–95,214 triangles, 67 geometries, 11 textures                      |
+| Entry time                                 | 2.306 s cold, 0.654 and 0.725 s warm                                                  |
+| Return time                                | 0.669, 0.637 and 0.604 s                                                              |
+| JS heap after return and forced collection | 12.53, 12.24 and 12.43 MB. Backing storage stayed at 11.37 MB.                        |
+| Disposal                                   | Rapier world freed and renderer geometry count zero on each of three exits            |
+| JS transfer estimates                      | 218,727 bytes gzip for index plus showroom, 1,653,074 additional bytes for Test Drive |
+
+The sample shows no monotonic heap increase over three cycles. It cannot establish long-session stability, physical mobile performance or GPU memory usage. The benchmark samples presentation scheduling independently of the fixed 60 Hz simulation. CI uses software rendering, so its timings are unsuitable for hardware claims.
+
+The original 250 KiB startup gate remains. The lazy Rapier compat chunk includes base64 WebAssembly and exceeds Vite's 600 kB warning. The drive-specific limit is 1,750 KiB gzip. Evaluate a standalone WASM build before adding large new dependencies. The test ground batches repeated elements with instancing, limits skyline density on Low and Balanced, and uses a contact texture without real-time shadows, reflections or postprocessing. Low also disables MSAA. After two consecutive sub-46 FPS samples on coarse-pointer hardware, buffer dimensions fall to 75%. Two further slow samples enable a roughly 30 Hz presentation cap for the session. The fallback is one-way until reentry to avoid oscillation. Actual device behavior requires measurement.
+
 ## Phase 0 measurements
 
 On Windows 11 x64 with Ryzen AI 7 350, headless Chrome 159.0.8154.113 used the Radeon 860M via ANGLE D3D11. A production build at 1360×800, DPR 1, High, auto-rotation on, yielded 300 requestAnimationFrame intervals over 5000.5 ms after two seconds of warmup. Mean cadence was 59.99 callbacks/s, median 16.7 ms, p95 17.4 ms and maximum 17.5 ms. Run `npm run build` then `npm run measure` with Chrome installed to repeat. The result measures browser scheduling during a small scene. It does not measure GPU completion, long-term stability or gameplay FPS. No mobile performance data is available.
 
-The production JS budget is 250 KiB gzip combined, enforced by scripts/budget.mjs. Initial local output was 214,604 bytes using Node zlib. Browser smoke tests use software WebGL and should not be used for hardware comparisons.
+The Phase 0 JS budget was 250 KiB gzip combined, enforced by scripts/budget.mjs. Initial local output was 214,604 bytes using Node zlib. Browser smoke tests use software WebGL and should not be used for hardware comparisons.
 
 ## Profiles and targets
 

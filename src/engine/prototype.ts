@@ -34,7 +34,8 @@ function profile(x: number, index: number) {
   return T.MathUtils.lerp(a[index]!, b[index]!, (x - a[0]!) / (b[0]! - a[0]!))
 }
 
-export function buildPrototype() {
+export function buildPrototype(rigged = false) {
+  const wheels: { pivot: T.Group; rotor: T.Group; front: boolean }[] = []
   const m = new Model()
   const paint = metal(0xb5ff28, 0.55, 0.274)
   const rubber = metal(0x17191b, 0.02, 0.72),
@@ -89,10 +90,11 @@ export function buildPrototype() {
       )
       m.line(paint, lip, 0.015)
       const z = a < 0 ? 0.918 : 0.949
+      const wm = rigged ? new Model() : m
       const disk = (mat: T.Material, r: number, d: number, offset: number) =>
-        m.add(mat, new T.CylinderGeometry(r, r, d, 56), p(a, axle, z + offset), [pi / 2, 0, 0])
+        wm.add(mat, new T.CylinderGeometry(r, r, d, 56), p(a, axle, z + offset), [pi / 2, 0, 0])
       const ring = (mat: T.Material, r: number, tube: number, offset: number) =>
-        m.add(mat, new T.TorusGeometry(r, tube, 8, 64), p(a, axle, z + offset))
+        wm.add(mat, new T.TorusGeometry(r, tube, 8, 64), p(a, axle, z + offset))
       disk(rubber, 0.378, 0.18, 0)
       ring(rubber, 0.33, 0.053, 0.062)
       ring(carbon, 0.341, 0.004, 0.111)
@@ -100,23 +102,23 @@ export function buildPrototype() {
       disk(alloy, 0.228, 0.012, 0.112)
       ring(rim, 0.285, 0.018, 0.116)
       ring(alloy, 0.298, 0.004, 0.128)
-      m.box(paint, [0.082, 0.215, 0.028], p(a + 0.174, axle, z + 0.128))
+      if (!rigged) m.box(paint, [0.082, 0.215, 0.028], p(a + 0.174, axle, z + 0.128))
       for (let j = 0; j < 10; j++) {
         const theta = (j * 2 * pi) / 10
         const spoke = (r: number, off: number, depth: number) =>
           p(a + Math.cos(theta + off) * r, axle + Math.sin(theta + off) * r, z + depth)
-        m.surface(rim, [
+        wm.surface(rim, [
           [spoke(0.05, 0, 0.132), spoke(0.05, 0.55, 0.132)],
           [spoke(0.235, 0.14, 0.145), spoke(0.235, 0.29, 0.145)],
           [spoke(0.29, 0.04, 0.128), spoke(0.29, 0.18, 0.128)],
         ])
-        m.line(
+        wm.line(
           alloy,
           [spoke(0.06, 0, 0.134), spoke(0.235, 0.14, 0.146), spoke(0.29, 0.04, 0.135)],
           0.005,
         )
         for (const t of [0, 0.3])
-          m.add(intake, new T.CylinderGeometry(0.008, 0.008, 0.005, 6), spoke(0.2, t, 0.12), [
+          wm.add(intake, new T.CylinderGeometry(0.008, 0.008, 0.005, 6), spoke(0.2, t, 0.12), [
             pi / 2,
             0,
             0,
@@ -125,6 +127,18 @@ export function buildPrototype() {
       disk(rim, 0.076, 0.044, 0.124)
       disk(alloy, 0.04, 0.012, 0.15)
       disk(carbon, 0.032, 0.013, 0.152)
+      if (rigged) {
+        const pivot = new T.Group(),
+          rotor = new T.Group(),
+          batch = wm.finish()
+        pivot.position.set(a, axle, s * z)
+        batch.position.copy(pivot.position).negate()
+        rotor.add(batch)
+        const caliper = new T.Mesh(new T.BoxGeometry(0.082, 0.215, 0.028), paint)
+        caliper.position.set(0.174, 0, s * 0.128)
+        pivot.add(rotor, caliper)
+        wheels.push({ pivot, rotor, front: a < 0 })
+      }
     }
     // Side sill, door seams, side duct and mirror.
     m.surface(carbon, [
@@ -286,5 +300,5 @@ export function buildPrototype() {
   m.box(intake, [0.11, 0.148, 1.813], [2.212, 0.664, 0])
   m.box(carbon, [0.137, 0.25, 1.781], [2.217, 0.273, 0])
   m.box(carbon, [0.238, 0.037, 2.033], [1.961, 0.976, 0], [0, 0, 0.11])
-  return { car: m.finish(), paint }
+  return { car: m.finish(), paint, wheels, brakeLights: red, headlights: led }
 }

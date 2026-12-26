@@ -1,0 +1,289 @@
+import * as T from 'three'
+import { DriverControls } from '../controls/driver'
+import { Driving } from '../game/driving'
+import { TickClock } from '../game/clock'
+import { renderScale } from '../config/quality'
+import { createGrounds } from './grounds'
+import { createRig } from './rig'
+import { Chase } from './chase'
+import type { DisplayOptions, Status } from './showroom'
+
+export { initPhysics } from '../game/driving'
+export function mountDrive(
+  root: HTMLElement,
+  options: DisplayOptions,
+  report: (s: Status) => void,
+  onPause: (paused: boolean) => void,
+) {
+  const canvas = root.querySelector('canvas')!
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: options.quality !== 'low' })
+  if (!gl) {
+    report('unsupported')
+    return
+  }
+  const renderer = new T.WebGLRenderer({ canvas, context: gl })
+  const scene = new T.Scene()
+  createGrounds(scene, options.quality)
+  const rig = createRig(options.color)
+  scene.add(rig.root, rig.dust)
+  const chase = new Chase()
+  const sim = new Driving()
+  const clock = new TickClock()
+  const controls = new DriverControls()
+  const input = { steer: 0, throttle: 0, brake: 0, nitro: false }
+  const speed = root.querySelector<HTMLElement>('[data-speed]')!
+  const gear = root.querySelector<HTMLElement>('[data-gear]')!
+  const indicator = root.querySelector<HTMLElement>('[data-position]')!
+  const debug = root.querySelector<HTMLElement>('[data-debug]')
+  if (debug) debug.hidden = true
+  const events = new AbortController()
+  const opts = { signal: events.signal }
+  let disposed = false,
+    lost = false,
+    paused = false,
+    ready = false,
+    snap = true,
+    frame = 0
+  let previousSpeed = -1,
+    previousGear = '',
+    lastDraw = 0,
+    resolution = 1
+  let started = 0,
+    frames = 0,
+    physics = 0,
+    steps = 0,
+    render = 0,
+    slow = 0
+  const mobile = matchMedia('(pointer:coarse)').matches
+  let cap = false
+
+  function resize() {
+    if (disposed || lost) return
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight
+    if (!width || !height) return
+    const scale = renderScale(width, height, devicePixelRatio, options.quality) * resolution
+    renderer.setSize(Math.round(width * scale), Math.round(height * scale), false)
+    chase.resize(width / height)
+    invalidate()
+  }
+  function invalidate() {
+    if (!disposed && !frame && !lost && !document.hidden) frame = requestAnimationFrame(draw)
+  }
+  function pause(value: boolean) {
+    if (disposed || !ready || (!value && (lost || document.hidden))) return
+    paused = value
+    controls.reset()
+    if (paused) clock.pause()
+    else {
+      Object.assign(sim.previous, sim.current)
+      clock.resume()
+    }
+    started = frames = physics = render = steps = lastDraw = 0
+    onPause(value)
+    invalidate()
+  }
+  function reset() {
+    controls.reset()
+    clock.clear()
+    sim.reset()
+    rig.clear()
+    snap = true
+    invalidate()
+  }
+  function step() {
+    sim.step(input)
+    steps++
+  }
+  function hud() {
+    const p = sim.current
+    const km = Math.round(Math.abs(p.speed) * 3.6)
+    const next =
+      p.speed < -0.3 ? 'R' : km === 0 ? 'N' : String(Math.min(6, 1 + Math.floor(km / 38)))
+    if (previousSpeed !== km) {
+      speed.textContent = String(km).padStart(3, '0')
+      speed.parentElement!.style.setProperty('--power', Math.min(100, km / 2.2) + '%')
+      previousSpeed = km
+    }
+    if (previousGear !== next) {
+      gear.textContent = next
+      previousGear = next
+    }
+    indicator.style.transform =
+      'translate(' + (p.z + 123) * 0.32 + 'px,' + (p.x - 64) * 0.32 + 'px)'
+  }
+  function diagnostics(now: number) {
+    if (!started) {
+      started = now
+      physics = steps = render = 0
+      return
+    }
+    frames++
+    const span = now - started
+    if (span < 1000) return
+    const fps = (frames * 1000) / span
+    const stats = {
+      fps,
+      stepMs: physics / Math.max(1, steps),
+      renderMs: render / frames,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      tick: sim.tick,
+    }
+    canvas.dispatchEvent(new CustomEvent('drive:sample', { detail: stats }))
+    if (debug)
+      debug.textContent =
+        Math.round(fps) +
+        ' FPS · ' +
+        stats.stepMs.toFixed(2) +
+        ' ms physics · ' +
+        stats.calls +
+        ' draws'
+    if (mobile && !cap) {
+      slow = fps < 46 ? slow + 1 : 0
+      if (slow >= 2) {
+        if (resolution > 0.76) {
+          resolution = 0.75
+          resize()
+        } else cap = true
+        slow = 0
+      }
+    }
+    started = now
+    frames = 0
+    physics = steps = render = 0
+  }
+  function draw(now: number) {
+    frame = 0
+    if (disposed || lost || document.hidden) return
+    if (cap && !paused && lastDraw && now - lastDraw < 31) {
+      invalidate()
+      return
+    }
+    lastDraw = now
+    controls.sample(input)
+    const begin = performance.now()
+    clock.advance(now, step)
+    physics += performance.now() - begin
+    if (!paused || snap) {
+      const p = sim.current
+      rig.update(sim.previous, p, clock.alpha, clock.elapsed)
+      chase.follow(rig.target, rig.root.rotation.y, p.speed, input.steer, clock.elapsed, snap)
+      snap = false
+      hud()
+    }
+    const before = performance.now()
+    try {
+      renderer.render(scene, chase.camera)
+    } catch (error) {
+      console.error(error)
+      pause(true)
+      report('failed')
+      return
+    }
+    render += performance.now() - before
+    if (!ready) {
+      ready = true
+      report('ready')
+    }
+    if (!paused) {
+      diagnostics(now)
+      invalidate()
+    }
+  }
+  if (import.meta.env.DEV && debug)
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.code === 'F3') {
+          event.preventDefault()
+          debug.hidden = !debug.hidden
+        }
+      },
+      opts,
+    )
+  controls.bind(
+    root,
+    () => paused || !ready,
+    () => pause(!paused),
+    reset,
+  )
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  window.addEventListener('resize', resize, opts)
+  window.addEventListener('blur', () => pause(true), opts)
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) {
+        pause(true)
+        cancelAnimationFrame(frame)
+        frame = 0
+      } else resize()
+    },
+    opts,
+  )
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault()
+      pause(true)
+      lost = true
+      ready = false
+      cancelAnimationFrame(frame)
+      frame = 0
+      report('lost')
+    },
+    opts,
+  )
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      lost = false
+      resize()
+    },
+    opts,
+  )
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    cancelAnimationFrame(frame)
+    events.abort()
+    observer.disconnect()
+    controls.dispose()
+    sim.dispose()
+    const materials = new Set<T.Material>()
+    const textures = new Set<T.Texture>()
+    scene.traverse((obj) => {
+      if (obj instanceof T.InstancedMesh) obj.dispose()
+      if (obj instanceof T.Mesh || obj instanceof T.Points) obj.geometry.dispose()
+      if (obj instanceof T.Mesh || obj instanceof T.Points || obj instanceof T.Sprite)
+        materials.add(obj.material)
+    })
+    for (const mat of materials) {
+      for (const value of Object.values(mat)) if (value instanceof T.Texture) textures.add(value)
+      mat.dispose()
+    }
+    textures.forEach((texture) => texture.dispose())
+    scene.environment?.dispose()
+    renderer.dispose()
+    renderer.forceContextLoss()
+    canvas.dispatchEvent(
+      new CustomEvent('drive:disposed', {
+        detail: { world: sim.disposed, geometries: renderer.info.memory.geometries },
+      }),
+    )
+  }
+  window.addEventListener(
+    'pagehide',
+    (e) => {
+      if (e.persisted) pause(true)
+      else dispose()
+    },
+    opts,
+  )
+  resize()
+  return { pause, reset, dispose }
+}

@@ -1,3 +1,4 @@
+import { Drive } from './Drive'
 import { useEffect, useRef, useState } from 'react'
 import type { mountShowroom, Status } from '../engine/showroom'
 import { profiles, type Quality } from '../config/quality'
@@ -101,6 +102,14 @@ function Settings({ close, reset }: { close: () => void; reset: () => void }) {
 }
 
 export function App() {
+  const [driving, setDriving] = useState(false)
+  return driving ? (
+    <Drive exit={() => setDriving(false)} />
+  ) : (
+    <Showroom enter={() => setDriving(true)} />
+  )
+}
+function Showroom({ enter }: { enter: () => void }) {
   const resetCamera = useRef<(() => void) | undefined>(undefined)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<Status>('loading')
@@ -194,9 +203,17 @@ export function App() {
                 APEX <em>GT</em>
               </h1>
             </div>
-            <div className="hint">
-              {!touch && <Icon name="mouse" />}
-              {touch ? 'Swipe' : 'Drag'} to rotate
+            <div className="launch">
+              <button onClick={enter} className="start">
+                Test Drive{' '}
+                <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="3">
+                  <path d="M4 4l8 8-8 8m10-16 8 8-8 8" />
+                </svg>
+              </button>
+              <div className="hint">
+                {!touch && <Icon name="mouse" />}
+                {touch ? 'Swipe' : 'Drag'} to rotate
+              </div>
             </div>
             <div className="palette">
               <div className="label">Paint finish</div>
