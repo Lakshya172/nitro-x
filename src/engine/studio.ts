@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // HDR strip lights for the bodywork and glass, independent of camera position.
-function lightRig() {
+export function lightRig() {
   const width = 512,
     height = 256
   const data = new Float32Array(width * height * 4)

@@ -1,25 +1,27 @@
 # Checkpoint and handoff
 
-## Phase 0 · foundation
+## Phase 1 · Test Drive
 
-- Bootstrap commit `5055851` created a one-line README on public main. Feature work belongs to `chore/phase-0-foundation`. Use [the PR list](https://github.com/Lakshya172/nitro-x/pulls) for review status and [Actions](https://github.com/Lakshya172/nitro-x/actions) for exact CI results.
-- Main requires a current `verify` status and a PR including for admins. Force-push and deletion are disabled. No second approver is required by GitHub in this single-owner repository. Explicit owner approval remains a release requirement.
-- Pages uses Actions and restricts deployment to main. The first production deployment is intentionally pending approval and merge. Keep production empty during review. No external game infrastructure has been provisioned.
-- Reproduce locally using the [README](../README.md). The source of truth for bounds and tuning is the code and tests. Phase 0 uses a stand-alone display car, without runtime physics, races, AI, network sessions or audio.
-- Local checks include strict types, ESLint, formatting, Vitest, Rapier initialization, production build and Chromium smoke tests. Desktop verification uses a real WebGL 2 API with software rendering in Playwright. See [the hardware measurement](performance.md) separately.
+[Phase 0](https://github.com/Lakshya172/nitro-x/pull/1) merged at `7ec33a3`. Its [main workflow](https://github.com/Lakshya172/nitro-x/actions/runs/51927180306) succeeded. Phase 1 lives on `feat/phase-1-driving-engine`. Check [pull requests](https://github.com/Lakshya172/nitro-x/pulls) and [Actions](https://github.com/Lakshya172/nitro-x/actions) for review and build status. Main requires a current verify check and PR including for admins. Owner approval is required before merging. Pages publishes only a verified main push.
+
+- Reproduce using the [README](../README.md). Choose paint and graphics settings before entry. Test Drive loads its own scene and Rapier. Drive down the straight, steer, brake, test an impact, reset and use the pause menu to return. Verify paint persists. F3 toggles developer telemetry.
+- [Architecture](architecture.md) explains input, impulses, the static and dynamic builds of the same model, visual suspension, pose interpolation and disposal. [Measurements](performance.md) include transfer budgets, CPU samples and warm/cold switches.
+- The local checks covered clean install, audit, lint, formatting, strict type checking, production build, 11 Vitest checks and 8 Playwright scenarios. Identical tick-indexed input yielded identical final poses at 30, 60, 90 and 120 Hz. Browser cases cover keyboard and emulated multi-touch, cancellation, orientation, focus, visibility, pause, reverse, reset, WebGL failure/recovery, resource teardown and Pages URLs.
+- The earlier bootstrap was `5055851`. Phase 0 introduced the independent WebGL 2 showroom, display preferences, project workflow, contracts and static hosting. No game backend, external account or billing is configured.
 
 ## Known issues and risk register
 
-| Risk                              | Priority | Owner and mitigation                                                                                                                                           |
-| --------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Device coverage                   | High     | QA and mobile must test physical touch devices and Safari. Viewport emulation cannot establish real GPU support, battery cost or input latency.                |
-| Thermal and frame-time spikes     | High     | Performance must collect long race traces. Quality selection is manual after the initial pointer-based choice. No automatic frame-time controller yet.         |
-| GPU memory and recovery           | Medium   | Graphics must exercise repeated unloads and context restoration on real devices. The preview tests a single cycle. Some drivers may require a reload.          |
-| Showroom fidelity                 | Medium   | The static prototype has simplified seams, lighting, contact shadows and wheel wells. Replace with rigged race assets and profile shading at speed in Phase 2. |
-| Browser and infrastructure limits | Medium   | Fullscreen depends on platform support. Release must verify first live Pages publish, MIME types, cache behavior and mobile orientation.                       |
-| Trust, connectivity and cost      | High     | Multiplayer and security must validate Firebase access rules, host abuse, relay coverage and quotas before enabling online play.                               |
-| Dependency upgrades               | Medium   | Architecture must recheck TypeScript peer limits, lockfile integrity, license notices and the compressed JS budget.                                            |
+| Risk                    | Priority | Owner and mitigation                                                                                                                                                                     |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device coverage         | High     | QA and mobile must check physical Android, iPhone, tablet, Safari, thermal behavior and orientation interruptions. Current touch checks are emulated in Chromium.                        |
+| Runtime cost            | High     | Performance should measure ten-minute sessions and repeated restarts. The short capture covers straight-line driving on one integrated GPU.                                              |
+| First drive transfer    | Medium   | Engineering should evaluate separately served WASM. The lazy compat chunk triggers Vite's size warning and first entry takes longer than subsequent visits.                              |
+| Camera and handling     | Medium   | Gameplay should validate long slides, extreme barrier contacts and reverse. Ground is flat, suspension is visual, gears approximate speed bands, and clearance assumes stadium geometry. |
+| Visual detail           | Medium   | Graphics should tune the wheel arches at high steering lock, refine materials, add LODs and validate visibility under the next track's lighting.                                         |
+| Recovery                | Medium   | QA should stress context loss and memory use over extended runs. WebGL and fullscreen depend on browser and driver support.                                                              |
+| Hosting and online play | High     | Release must check assets after the next approved Pages deploy. Multiplayer and security must validate trust, access rules, abuse limits, relay coverage and quotas before provisioning. |
+| Dependency changes      | Medium   | Architecture should recheck TypeScript peers, audit, notices and both bundle limits on upgrades.                                                                                         |
 
-## Next authorized milestone
+## Next milestone
 
-After owner review, merge approval and a separate go-ahead, create a Phase 1 branch. Start with a headless fixed-step driver and replay tests, then connect Rapier, keyboard input, an isolated handling surface and interpolation. Use the [roadmap](roadmap.md) for the acceptance gate. Keep art production, full gameplay and networking in their later phases.
+After explicit approval and authorization, create a new Phase 2 branch from reviewed main. Replace the test ground with a continuous circuit, tune a rigged production vehicle and chase camera, and validate all profiles. Keep game rules, bots, nitro and online services within their [scheduled phases](roadmap.md). Roll back any released regression through an approved revert PR.

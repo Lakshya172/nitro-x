@@ -1,6 +1,24 @@
 # NITRO-X
 
-An original browser-based 3D arcade racing project. Phase 0 is a WebGL 2 showroom and engineering foundation. There is no playable race yet.
+An original browser-based 3D arcade racing project. Phase 1 adds a playable APEX GT Test Drive to the WebGL 2 showroom. Choose a paint color and graphics profile, then select **Test Drive** to enter the proving ground.
+
+![Driving the Apex GT on the sunset straight](docs/screenshots/corner.jpg)
+
+[Starting grid](docs/screenshots/drive-desktop.jpg) · [Touch controls](docs/screenshots/drive-landscape.jpg) · [Portrait](docs/screenshots/drive-phone.jpg)
+
+## Drive
+
+| Action              | Keyboard       | Touch                 |
+| ------------------- | -------------- | --------------------- |
+| Accelerate          | W or ↑         | Tall green pedal      |
+| Brake, then reverse | Hold S or ↓    | Hold the short pedal  |
+| Steer               | A / D or ← / → | Left and right arrows |
+| Reset at the grid   | R              | Circular arrow        |
+| Pause or resume     | Escape         | Pause, then Resume    |
+
+Follow the straight, avoid the striped impact blocks, brake at the transverse lines and turn right at the chevrons. Release the accelerator before the bend. Simultaneous steering and throttle work on both input types. The pause menu returns to the showroom. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Space is reserved for Phase 3. This prototype has no scoring, opponents, audio or networking.
+
+## Showroom
 
 ![The Apex GT in the NITRO-X WebGL showroom](docs/screenshots/desktop.jpg)
 
@@ -27,13 +45,13 @@ Open [the showroom](http://127.0.0.1:5173/nitro-x/). Drag, swipe or focus the ca
 | `npm run build`    | Generate static assets in `dist/`                                                                             |
 | `npm run preview`  | Serve the build at [the Pages subpath](http://localhost:4173/nitro-x/)                                        |
 | `npm run test:e2e` | Launch a fresh preview on port 4173 against an existing build                                                 |
-| `npm run measure`  | Sample auto-rotation in installed Chrome on port 4189 after building                                          |
+| `npm run measure`  | Measure the showroom, driving and three mode switches in installed Chrome on port 4189 after building         |
 
 Stop any preview on 4173 before running browser tests. On Linux use `npm run browsers -- --with-deps`. Browser binaries stay in the ignored project-local `.playwright/` folder. No backend, environment file or API key is required.
 
 ## Delivery
 
-[GitHub](https://github.com/Lakshya172/nitro-x) uses a protected `main` and one PR per phase. The [CI and Pages workflow](.github/workflows/ci.yml) verifies PRs. Only verified pushes to main may deploy to [the production target](https://lakshya172.github.io/nitro-x/). The URL will be available after the first approved merge and deployment. No service worker or server-side rewrite is required.
+[GitHub](https://github.com/Lakshya172/nitro-x) uses a protected `main` and one PR per phase. The [CI and Pages workflow](.github/workflows/ci.yml) verifies PRs. Only verified pushes to main may deploy to [the production target](https://lakshya172.github.io/nitro-x/). Feature branches stay local or in review until approved. No service worker or server-side rewrite is required.
 
 ## Engineering guide
 
