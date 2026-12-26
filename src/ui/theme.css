@@ -1,4 +1,8 @@
 :root {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --volt: #b5ff28;
   --black: #080a09;
   --white: #f5f5f5;
@@ -24,7 +28,7 @@ main {
   isolation: isolate;
   height: 100vh;
   height: 100dvh;
-  min-height: 300px;
+  min-height: min(300px, 100dvh);
   overflow: hidden;
   user-select: none;
 }
@@ -63,18 +67,18 @@ main:after {
 header,
 footer {
   position: absolute;
-  left: max(var(--edge), env(safe-area-inset-left));
-  right: max(var(--edge), env(safe-area-inset-right));
+  left: max(var(--edge), var(--safe-left));
+  right: max(var(--edge), var(--safe-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
   pointer-events: none;
 }
 header {
-  top: max(4vh, env(safe-area-inset-top));
+  top: max(4vh, var(--safe-top));
 }
 footer {
-  bottom: max(6vh, env(safe-area-inset-bottom));
+  bottom: max(6vh, var(--safe-bottom));
   align-items: flex-end;
 }
 .logo,
@@ -187,7 +191,7 @@ i {
   background: var(--volt);
 }
 .label span {
-  color: #808580;
+  color: #bbc0bb;
 }
 .identity .label {
   color: var(--volt);
@@ -330,10 +334,10 @@ input {
     display: none;
   }
   header {
-    top: max(12px, env(safe-area-inset-top));
+    top: max(12px, var(--safe-top));
   }
   footer {
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: max(14px, var(--safe-bottom));
   }
   .palette .label {
     margin-bottom: 2px;
@@ -352,7 +356,7 @@ input {
 }
 @media (max-aspect-ratio: 4/5), (max-width: 580px) and (orientation: portrait) {
   footer {
-    bottom: max(5vh, env(safe-area-inset-bottom));
+    bottom: max(5vh, var(--safe-bottom));
     flex-direction: column;
     align-items: center;
     gap: 3vh;
@@ -380,7 +384,7 @@ input {
     width: 48px;
   }
   header {
-    top: max(22px, env(safe-area-inset-top));
+    top: max(22px, var(--safe-top));
   }
 }
 @media (max-width: 680px) and (orientation: landscape) {

@@ -1,29 +1,23 @@
 # Checkpoint and handoff
 
-## Phase 3 · Solo racing
+## Phase 4 · Mobile optimization
 
-Branch `feat/phase-3-solo-racing` started from the [merged Phase 2 PR](https://github.com/Lakshya172/nitro-x/pull/3) at `0f26a798b969689fcb2934722c4dcf3d22835c8c`. [PR #4](https://github.com/Lakshya172/nitro-x/pull/4) carries gameplay and the adapted engineering process. Use [its commits](https://github.com/Lakshya172/nitro-x/pull/4/commits) and [head checks](https://github.com/Lakshya172/nitro-x/pull/4/checks) for current revision and verification. Owner review remains required. No Phase 4 implementation, direct main push or deployment is part of this branch.
+The active branch `feat/phase-4-mobile-optimization` starts at [PR #4](https://github.com/Lakshya172/nitro-x/pull/4) merge `7903ca2a3b14d0c2ee6231e21e089e322a8c6a3e`. [PR #5](https://github.com/Lakshya172/nitro-x/pull/5) holds the review. Consult [its commits](https://github.com/Lakshya172/nitro-x/pull/5/commits) and [current checks](https://github.com/Lakshya172/nitro-x/pull/5/checks). No merge, deployment or Phase 5 work is authorized.
 
-Start with [AGENTS.md](../AGENTS.md), [AgentOS](../AGENTOS.md), the [current gate](roadmap.md) and [30-section review](phase-3.md). The review identifies the single contributor and separates measured results from untested conditions. Existing CI calls the local workflow check through npm run verify. There is no additional runtime to install.
+Read [the entry point](../AGENTS.md), [review process](../AGENTOS.md), [scope and device evidence](phase-4.md), [measurements](phase-4-performance.md) and [current gate](roadmap.md). The development validator checks the earlier 30 sections and the 20 current sections. No runtime or workflow permissions were added.
 
-## Reproduce
+### Reproduce
 
-Use the [README](../README.md) commands. Start Solo Race with four drivers on Hard for one minute. Hold W through the countdown, then Space on the straight. Look for the green lightning rings. Brake before the end of the tunnel. Check an impact, recovery, pause and live graphics. Complete the race and select Rematch. Confirm fresh charge, a full timer and all opponents at the grid. Test Drive remains independently accessible.
+Follow the [README](../README.md). Pick Automatic, four cars, Hard and one minute. Hold throttle and steer, press the bolt, slide one finger off its button, release and brake. Rotate to portrait and back. Pause, choose a manual profile and resume. After switching applications, require Resume and confirm no pedal stays active. Finish and rematch. Compare Test Drive before and after returning to the showroom.
 
-- [Architecture](architecture.md) records the provenance of the shared circuit, vehicle tuning in ADR 007, shared world in 011, scoring in 012, AI and nitro in 013 and presentation in 014.
-- [Performance](performance.md) records High on Radeon 860M, the Phase 2 comparison, the real-time three-minute race, controller and physics costs, and accelerated lifecycle testing.
-- [Assets](assets.md) links the pinned MIT notice. The dependency lock and GitHub Actions permissions are unchanged.
+[Decisions 015–017](architecture.md) cover input ownership, adaptive presentation and retained Rapier packaging. Phase 3 physics, AI, gates, inventory and scoring are unchanged. [Prior traceability](phase-3.md) and [decisions 007–014](architecture.md) retain their tuning and test fixtures.
 
-## Remaining risks
+### Open risks and release
 
-| Risk             | Follow-up                                                                                                                                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Hardware         | Check real Android and iOS devices, Safari, screen rotation, thermals and multi-touch under load before claiming support.                                                                                    |
-| Memory           | Track retained JS objects over longer races. Sampled renderer counts stabilize after warmup. Counters do not measure total VRAM.                                                                             |
-| Difficulty       | Fixed profiles can bunch together or contact a rail. Long full-throttle wall slides can retain considerable forward progress. Test with players before changing grip or pace.                                |
-| Visuals          | Distant proxies can pop at the detail boundary. Low can alias bright edges. The suspension and contact shadow are visual. Nearby HUD dots spread apart for legibility. MSAA changes on the next scene entry. |
-| Loading          | Lazy compat WASM still triggers the Vite chunk advisory. Profile first load on a slow network before changing physics packaging.                                                                             |
-| Future authority | Online clients must never dictate transforms, nitro, time or scoring. See [networking](networking.md). No transport is enabled.                                                                              |
-| Release          | Verify PR checks and obtain owner approval before merge. Smoke-test Pages after an approved deployment. Roll back via a tested, approved revert PR.                                                          |
+- Use real Android phones, Android tablets and iOS/iPadOS Safari for sustained 60/30 cadence, touch latency, battery, thermals, calls, app switching and dynamic browser chrome. Browser emulation alone is insufficient.
+- Keep tracking tail frame times, post-GC drift and native memory. Current CDP evidence counts live race graphs by property signatures. It cannot account for every GPU allocation. Low can alias edges. Distant car detail still switches abruptly. MSAA applies on re-entry.
+- Retain supported lazy Rapier initialization. The split-loader experiment depends on generated internals. Repeat cold trials under controlled power and network conditions before changing delivery.
+- Vehicle contact and AI balancing remain as documented in Phase 3. Future shared races need host authority and independent local lifecycle handling. See [network boundaries](networking.md).
+- Review gates and head checks before owner approval. If later merged, verify the Pages subpath and rollback via a tested, approved revert PR. No publish step runs on this PR.
 
-The next proposed milestone is mobile optimization after explicit authorization. Keep this PR open for review.
+The immediate milestone is owner review and a separate physical-device test pass.

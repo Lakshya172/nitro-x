@@ -1,10 +1,10 @@
 import * as T from 'three'
-import { profiles, renderScale, type Quality } from '../config/quality'
+import { profiles, renderScale, type Preference, baseProfile } from '../config/quality'
 import { buildPrototype } from './prototype'
 import { createStudio } from './studio'
 
 export interface DisplayOptions {
-  quality: Quality
+  quality: Preference
   color: string
   spin: boolean
 }
@@ -47,10 +47,11 @@ export function mountShowroom(
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h || lost) return
-    const dpr = renderScale(w, h, window.devicePixelRatio, options.quality)
+    const profile = baseProfile(options.quality, matchMedia('(pointer: coarse)').matches)
+    const dpr = renderScale(w, h, window.devicePixelRatio, profile)
     renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false)
     uniforms.resolution.value.set(canvas.width, canvas.height)
-    const scale = profiles[options.quality].reflectionScale
+    const scale = profiles[profile].reflectionScale
     uniforms.reflecting.value = scale > 0
     target.setSize(
       Math.max(1, Math.floor(canvas.width * scale)),
@@ -192,7 +193,15 @@ export function mountShowroom(
   window.addEventListener(
     'pagehide',
     (event) => {
-      if (!event.persisted) dispose()
+      if (event.persisted) stop()
+      else dispose()
+    },
+    events,
+  )
+  window.addEventListener(
+    'pageshow',
+    (e) => {
+      if (e.persisted) resize()
     },
     events,
   )

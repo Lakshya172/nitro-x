@@ -5,6 +5,15 @@ import { angleDelta, emptyFrame, circuit } from '../game/grounds'
 import type { Pose } from '../game/driving'
 import { vehicle } from '../config/vehicle'
 
+// At rest a near-zero interpolation fraction can hide the first pedal response
+// for a whole display interval. Lead by at most half a tick only on a gentle
+// launch. Never predict beyond the two confirmed poses or snap an impact.
+export function launchBlend(previousSpeed: number, speed: number, alpha: number) {
+  return Math.abs(previousSpeed) < 0.01 && Math.abs(speed) > 0.05 && Math.abs(speed) < 0.75
+    ? (1 + alpha) / 2
+    : alpha
+}
+
 function halo(shadow = false) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
@@ -43,7 +52,10 @@ export function animateWheels(
     rotor.rotation.z = spin
   }
 }
-export function createRig(color: string, opponent = false) {
+function decals() {
+  return { plate: numberPlate(), glow: halo(), shadow: halo(true) }
+}
+export function createRig(color: string, opponent = false, maps = decals()) {
   const { car, paint, wheels, brakeLights, headlights } = buildPrototype(true, opponent)
   paint.color.set(color)
   headlights.color.setHex(0xe2faff)
@@ -86,12 +98,12 @@ export function createRig(color: string, opponent = false) {
   car.add(details.finish())
   const plate = new T.Mesh(
     new T.PlaneGeometry(0.55, 0.139),
-    new T.MeshBasicMaterial({ map: numberPlate() }),
+    new T.MeshBasicMaterial({ map: maps.plate }),
   )
   plate.rotation.y = Math.PI / 2
   plate.position.set(2.318, 0.44, 0)
   car.add(plate)
-  const glow = halo()
+  const glow = maps.glow
   const tail = new T.SpriteMaterial({
     map: glow,
     color: 0xff102c,
@@ -107,7 +119,7 @@ export function createRig(color: string, opponent = false) {
   const shadow = new T.Mesh(
     new T.PlaneGeometry(4.25, 7.6),
     new T.MeshBasicMaterial({
-      map: halo(true),
+      map: maps.shadow,
       color: 0x010205,
       transparent: true,
       opacity: 0.98,
@@ -186,7 +198,7 @@ export function createRig(color: string, opponent = false) {
     brakeLights.color.setHex(b.braking ? 0xff3547 : 0xdb0827)
 
     age += elapsed
-    if (age >= 1 / 60 - 1e-6) {
+    if (dust.visible && age >= 1 / 60 - 1e-6) {
       age = 0
       const sliding = Math.abs(b.slip) > vehicle.slipThreshold || (b.braking && b.speed > 26)
       const side = (particle % 2 === 0 ? 1 : -1) * 0.9
@@ -204,16 +216,18 @@ export function createRig(color: string, opponent = false) {
   }
   return {
     root,
+    maps,
     surface,
     detail(near: boolean) {
       body.visible = near
       far.visible = !near
     },
-    quality(tier: number) {
-      dust.visible = tier > 0
+    quality(tier: number, particles = tier > 0, lighting = tier) {
+      dust.visible = particles
+      if (!particles) points.fill(-100)
       contact.visible = tier === 3
-      spill.visible = tier >= 2
-      paint.roughness = tier >= 2 ? 0.211 : 0.28
+      spill.visible = lighting >= 2
+      paint.roughness = lighting >= 2 ? 0.211 : 0.28
       paint.envMapIntensity = tier === 3 ? 1.14 : 1
     },
     target,

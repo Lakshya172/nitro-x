@@ -36,6 +36,14 @@ Accelerate into Pulse Tunnel. Use the 150, 100 and 50 metre boards to judge brak
 
 Steering and throttle work together. Pause to change graphics quality, reset or return to the showroom. Your paint and quality choices carry across modes in this session. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Solo races run locally. Audio and online play remain future work.
 
+## Mobile and graphics
+
+![Landscape controls](docs/screenshots/p4-wide.jpg)
+
+Use landscape for a wider view. Hold the right pedal and steer with your other thumb. Touch the bolt to boost, or brake while steering. Slide off a button to release it. After rotating, touching another app or restoring the tab, lift and press again. Select Resume if paused. Portrait stays playable. No orientation lock is required.
+
+Select **Automatic** in display settings, race setup or Pause for responsive quality. It starts on Balanced for primary touch devices and High elsewhere. Sustained slow frames progressively reduce resolution and effects, with a 30 FPS drawing fallback. Sustained headroom restores detail. Low, Balanced, High and Ultra pin a profile for the session. MSAA changes at the next scene entry. See the [tested browsers and physical device limits](docs/phase-4.md).
+
 ## Showroom
 
 ![The Apex GT in the NITRO-X WebGL showroom](docs/screenshots/desktop.jpg)
@@ -67,6 +75,8 @@ Open [the showroom](http://127.0.0.1:5173/nitro-x/). Drag, swipe or focus the ca
 | `npm run measure:race` | Benchmark the High preview from free drive through a three-minute race. Append `-- --rematches` for accelerated lifecycle testing |
 | `npm run measure`      | Measure the showroom, driving and five drive sessions in installed Chrome on port 4189 after building                             |
 
+Phase 4 measurement commands use the production build. Run separately with installed Chrome. Use `npm run measure:race -- --matrix` for the short comparison, `--endurance` for ten minutes or `--rematches --heap` for retained object counts. Use `npm run measure:input` for event-to-submission proxies and `npm run measure:wasm` for the local packaging experiment. See [optional additional browsers](docs/phase-4.md#device-matrix).
+
 Stop any preview on 4173 before running browser tests. On Linux use `npm run browsers -- --with-deps`. Browser binaries stay in the ignored project-local `.playwright/` folder. No backend, environment file or API key is required.
 
 ## Delivery
@@ -75,6 +85,7 @@ Stop any preview on 4173 before running browser tests. On Linux use `npm run bro
 
 ## Engineering guide
 
+- [Phase 4 traceability and screenshots](docs/phase-4.md)
 - [Phase 3 traceability](docs/phase-3.md) and [Raptors Way adaptation](AGENTOS.md)
 - [Working agreement](AGENTS.md) and [phase gates](docs/roadmap.md)
 - [Architecture and dependency decisions](docs/architecture.md) and [online design](docs/networking.md)

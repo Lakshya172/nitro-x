@@ -1,5 +1,11 @@
 # Performance budgets
 
+## Phase 4 · Cross-device reliability
+
+[Matched measurements, CPU and renderer tables, input timing, WASM experiment, endurance and retained object counts](phase-4-performance.md) · [Browser and device matrix](phase-4.md#device-matrix)
+
+High on the integrated Radeon 860M reached 60.00 browser callbacks/s with four concurrent boosts and 17.6 ms p99 at 1360×800, DPR 1. In that test the sampled peak texture count fell from 31 to 22. Some shorter runs still showed 33 ms intervals. Treat mobile layout checks as emulation. Real-device frame rates and thermals remain unmeasured.
+
 ## Phase 3 · Solo Race
 
 Windows 11, Ryzen AI 7 350 and integrated Radeon 860M via ANGLE D3D11. Installed headless Chrome 159.0.8154.113 at 1360×800, DPR 1, High. Build with `npm run build`. Use `npm run measure` for the free-drive comparison and `npm run measure:race` for the matrix below. Both serve a production build under /nitro-x/ on port 4189. Run them separately. Each race begins at the actual grid. The script holds W after GO, allowing barrier contact. In the Hard sessions it adds Space above 48 km/h. The boosted counter reached four concurrent users in both. The results capture comes from the uninterrupted three-minute run. Medium uses no player boost and no simultaneous activation was requested.
@@ -131,14 +137,14 @@ The Phase 0 JS budget was 250 KiB gzip combined, enforced by scripts/budget.mjs.
 | High     | 1.5         | 50%                          | 1024 / 2                         |
 | Ultra    | 2           | 75%                          | 2048 / 3                         |
 
-Coarse pointers default to Balanced, other devices to High. A further area cap targets about 4.19 million pixels. The showroom sleeps when motion settles. In driving, all tiers preserve kerbs, signs, lane lines, a contact shadow and identical collision meshes.
+Primary coarse pointers default to Automatic starting at Balanced. Other devices default to High. A further area cap targets about 4.19 million pixels. The showroom sleeps when motion settles. In driving, all tiers preserve kerbs, signs, lane lines, a contact shadow and identical collision meshes.
 
 - Low omits dust, distant silhouettes, rooftop details, rail posts, secondary asphalt sampling and additive rail glow. Starting in Low also disables MSAA.
 - Balanced adds the secondary grit texture, roofline, distant towers, posts and slip particles.
 - High adds directional asphalt detail, longer sign visibility, rooftop beacons, local rail glow and rear light spill.
 - Ultra strengthens the glow and paint environment response and layers a tighter contact shadow. Runtime shadow maps remain reserved.
 
-Changing quality while paused resizes the buffer and updates detail immediately. Context-level MSAA changes on re-entry. Two consecutive sub-46 FPS samples on coarse pointers reduce buffer dimensions to 75%. Two more slow samples cap presentation near 30 Hz. Changing quality or starting a new drive clears that adaptation.
+Changing quality while paused resizes the buffer and updates detail immediately. Context-level MSAA changes on re-entry. [Automatic](architecture.md#adr-016--bounded-adaptive-presentation-accepted) uses rolling frame times, stepped reductions, asymmetric recovery and a final 30 Hz presentation target. Manual profiles ignore sustained pressure. Six synthetic callback rates from 30 to 120 Hz exercise the 30-draw schedule. Real display delivery can still vary.
 
 - Target sustained 60 FPS on capable desktop and mobile hardware (16.67 ms/frame), with a stable 30 FPS fallback (33.33 ms). Present at higher refresh rates where measured headroom permits. Keep simulation at fixed ticks.
 - For later races, start with p95 CPU budgets of 4 ms simulation and 5 ms submission per 60 Hz frame. Track GPU time separately when timer queries are supported. Use rolling frame time and hysteresis to reduce render scale before lowering LOD, shadows and selective bloom. Delay upgrades during thermal stress. Avoid quality changes during isolated loading spikes.

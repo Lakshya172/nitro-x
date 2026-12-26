@@ -7,7 +7,7 @@ Read [the checkpoint](docs/handoff.md), [current gate](docs/roadmap.md) and [pro
 | Architecture and technical lead | Bound scope to the approved phase, define contracts and record ADRs for cross-layer changes.                                           |
 | Graphics and rendering          | Check materials, lighting, culling, batching, resource lifetime and the unsupported path.                                              |
 | Physics and gameplay            | Keep metre/second units and fixed ticks. Test resets, collision, checkpoint validity and race timing independently of UI.              |
-| UI, UX and animation            | Check legibility, hierarchy, keyboard focus, reduced motion and interrupted transitions.                                               |
+| UI, UX and animation            | Check safe insets, pointer ownership, legibility, hierarchy, keyboard focus, reduced motion and interrupted transitions.               |
 | Multiplayer                     | Version packets and specify authority, reconnect, expiry, validation and failure behavior.                                             |
 | Mobile                          | Verify touch capture, cancellation, safe areas, orientation and thermal constraints on actual devices before claiming support.         |
 | Performance                     | Report device, build, profile, frame distribution, bundle change and memory trends.                                                    |

@@ -146,6 +146,7 @@ export function addRoad(scene: T.Scene) {
   const top = new T.MeshBasicMaterial({ color: 0x657285, side: T.DoubleSide })
   // Additive feathering stays local to the rail, avoiding a full-frame bloom pass.
   const glow = new T.MeshBasicMaterial({
+    forceSinglePass: true,
     transparent: true,
     blending: T.AdditiveBlending,
     depthWrite: false,

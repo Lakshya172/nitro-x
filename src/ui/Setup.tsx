@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import type { SoloSettings } from '../game/contracts'
 import { circuit } from '../game/grounds'
 import { useDisplay, finishes } from './store'
-import { profiles, type Quality } from '../config/quality'
+import { preferences, type Preference } from '../config/quality'
 
 const path = circuit.frames
   .filter((_, i) => i % 5 === 0)
@@ -110,9 +110,9 @@ export default function Setup({
             Graphics
             <select
               value={quality}
-              onChange={(e) => useDisplay.setState({ quality: e.target.value as Quality })}
+              onChange={(e) => useDisplay.setState({ quality: e.target.value as Preference })}
             >
-              {Object.keys(profiles).map((q) => (
+              {preferences.map((q) => (
                 <option key={q}>{q}</option>
               ))}
             </select>

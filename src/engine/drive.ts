@@ -5,11 +5,10 @@ import type { SoloSettings } from '../game/contracts'
 import { raceView } from './racing'
 import { Driving } from '../game/driving'
 import { TickClock } from '../game/clock'
-import { renderScale } from '../config/quality'
+import { Adaptive, profiles, type Preference } from '../config/quality'
 import { createGrounds } from './grounds'
-import { createRig } from './rig'
+import { createRig, launchBlend } from './rig'
 import { circuit } from '../game/grounds'
-import { profiles, type Quality } from '../config/quality'
 import { Chase, roadQuery } from './chase'
 import type { DisplayOptions, Status } from './showroom'
 
@@ -23,6 +22,7 @@ export function mountDrive(
   finish?: (rows: readonly Result[] | undefined) => void,
 ) {
   const canvas = root.querySelector('canvas')!
+  const quality = new Adaptive(options.quality, matchMedia('(pointer:coarse)').matches)
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: options.quality !== 'low' })
   if (!gl) {
     report('unsupported')
@@ -31,15 +31,14 @@ export function mountDrive(
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const scene = new T.Scene()
   const init = performance.now()
-  const grounds = createGrounds(scene, options.quality)
+  const grounds = createGrounds(scene, quality.base)
   performance.clearMeasures('grounds')
   performance.measure('grounds', { start: init })
   const rig = createRig(options.color)
   scene.add(rig.root, rig.dust)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const chase = new Chase(roadQuery(circuit), reduced)
-  let quality = options.quality
-  rig.quality(profiles[quality].lod)
+
   const sector = root.querySelector<HTMLElement>('[data-sector]')!
   const line = root.querySelector<SVGPathElement>('[data-route]')!
   const xs = circuit.frames.map((f) => f.x),
@@ -59,7 +58,7 @@ export function mountDrive(
   const drive = race ? undefined : new Driving()
   let sim = race?.player.car ?? drive!
   const view = race ? raceView(scene, rig, race, reduced, root, options.color) : undefined
-  view?.quality(quality)
+  applyQuality()
   let released = 0,
     botTime = 0,
     worldTime = 0,
@@ -83,24 +82,29 @@ export function mountDrive(
     frame = 0
   let previousSpeed = -1,
     previousGear = '',
-    lastDraw = 0,
-    resolution = 1
+    elapsed = 0
   let started = 0,
     frames = 0,
     physics = 0,
     steps = 0,
-    render = 0,
-    slow = 0
-  const mobile = matchMedia('(pointer:coarse)').matches
-  let cap = false
+    render = 0
+  function applyQuality() {
+    grounds.setQuality(quality.detail, quality.skyline, quality.road)
+    view?.quality(quality.detail, quality.particles, quality.road)
+    rig.quality(profiles[quality.detail].lod, quality.particles, quality.road)
+    canvas.dataset.profile = quality.base
+    canvas.dataset.reduction = String(quality.level)
+  }
 
   function resize() {
     if (disposed || lost) return
     const width = canvas.clientWidth,
       height = canvas.clientHeight
     if (!width || !height) return
-    const scale = renderScale(width, height, devicePixelRatio, quality) * resolution
-    renderer.setSize(Math.round(width * scale), Math.round(height * scale), false)
+    const scale = quality.scale(width, height, devicePixelRatio)
+    const w = Math.max(1, Math.round(width * scale)),
+      h = Math.max(1, Math.round(height * scale))
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false)
     chase.resize(width / height)
     invalidate()
   }
@@ -117,7 +121,9 @@ export function mountDrive(
       Object.assign(sim.previous, sim.current)
       clock.resume()
     }
-    started = frames = physics = render = steps = lastDraw = 0
+    started = frames = physics = render = steps = 0
+    elapsed = 0
+    quality.resetWindow()
     onPause(value)
     invalidate()
   }
@@ -137,6 +143,7 @@ export function mountDrive(
   function reset() {
     if (race && race.phase !== 'racing') return
     controls.reset()
+    elapsed = 0
     clock.clear()
     if (race) {
       race.recover(race.player)
@@ -196,6 +203,7 @@ export function mountDrive(
     const fps = (frames * 1000) / span
     const stats = {
       fps,
+      reduction: quality.level,
       stepMs: physics / Math.max(1, steps),
       renderMs: render / frames,
       calls: renderer.info.render.calls,
@@ -225,16 +233,6 @@ export function mountDrive(
         ' ms physics · ' +
         stats.calls +
         ' draws'
-    if (mobile && !cap) {
-      slow = fps < 46 ? slow + 1 : 0
-      if (slow >= 2) {
-        if (resolution > 0.76) {
-          resolution = 0.75
-          resize()
-        } else cap = true
-        slow = 0
-      }
-    }
     started = now
     frames = 0
     physics = steps = render = 0
@@ -242,15 +240,20 @@ export function mountDrive(
   function draw(now: number) {
     frame = 0
     if (disposed || lost || document.hidden) return
-    if (cap && !paused && lastDraw && now - lastDraw < 31) {
-      invalidate()
-      return
+    if (!paused && !race?.results && quality.observe(now)) {
+      applyQuality()
+      resize()
     }
-    lastDraw = now
     controls.sample(input)
     const begin = performance.now()
     clock.advance(now, step)
     physics += performance.now() - begin
+    // Limit presentation only. Input and physics still run on every native callback.
+    elapsed += clock.elapsed
+    if (!paused && !race?.results && !snap && !quality.present(now)) {
+      invalidate()
+      return
+    }
     if (!paused || snap) {
       if (race && race.player.recoveries !== recoveries) {
         recoveries = race.player.recoveries
@@ -259,23 +262,17 @@ export function mountDrive(
         chase.reset()
       }
       const p = sim.current
-      rig.update(sim.previous, p, clock.alpha, clock.elapsed)
-      const ratio = clock.alpha
+      const ratio = launchBlend(sim.previous.speed, p.speed, clock.alpha)
+      rig.update(sim.previous, p, ratio, elapsed)
       const speed = T.MathUtils.lerp(sim.previous.speed, p.speed, ratio)
       const steering = T.MathUtils.lerp(sim.previous.steer, p.steer, ratio)
       grounds.update(rig.root.position.x, rig.root.position.z, rig.surface.distance)
-      chase.follow(
-        rig.target,
-        rig.root.rotation.y,
-        speed,
-        Math.tanh(steering * 9),
-        clock.elapsed,
-        snap,
-      )
-      if (race) view?.update(race, ratio, clock.elapsed, chase.camera, mapX, mapY)
+      chase.follow(rig.target, rig.root.rotation.y, speed, Math.tanh(steering * 9), elapsed, snap)
+      if (race) view?.update(race, clock.alpha, elapsed, chase.camera, mapX, mapY)
       snap = false
       hud()
     }
+    elapsed = 0
     const before = performance.now()
     try {
       renderer.render(scene, chase.camera)
@@ -315,6 +312,13 @@ export function mountDrive(
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   window.addEventListener('resize', resize, opts)
+  window.addEventListener(
+    'pageshow',
+    (e) => {
+      if (e.persisted) resize()
+    },
+    opts,
+  )
   window.addEventListener('blur', () => pause(true), opts)
   document.addEventListener(
     'visibilitychange',
@@ -391,8 +395,11 @@ export function mountDrive(
   window.addEventListener(
     'pagehide',
     (e) => {
-      if (e.persisted) pause(true)
-      else dispose()
+      if (e.persisted) {
+        pause(true)
+        cancelAnimationFrame(frame)
+        frame = 0
+      } else dispose()
     },
     opts,
   )
@@ -402,14 +409,9 @@ export function mountDrive(
     restart,
     reset,
     dispose,
-    changeQuality(next: Quality) {
-      quality = next
-      grounds.setQuality(next)
-      view?.quality(next)
-      rig.quality(profiles[next].lod)
-      slow = 0
-      resolution = 1
-      cap = false
+    changeQuality(next: Preference) {
+      quality.select(next)
+      applyQuality()
       resize()
     },
   }

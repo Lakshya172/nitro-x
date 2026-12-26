@@ -6,7 +6,7 @@
   "entry": "AGENTS.md",
   "workflow": "AGENTOS.md",
   "state": "docs/handoff.md",
-  "reports": "docs/phase-3.md",
+  "reports": "docs/phase-4.md",
   "gates": [1, 2, 3, 5, 7],
   "reserved": [6, 8],
   "reviews": ["Physics", "Game AI", "Performance", "UI", "QA", "Security", "Documentation"]

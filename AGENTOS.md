@@ -7,7 +7,7 @@
 1. Classify the request as a feature, defect or release. For features identify observable outcomes, affected modules, representative hardware and failure cases. Plan interfaces, units, ownership and test fixtures before changing state or graphics. Record cross-layer decisions in the architecture log.
 2. Implement a narrow working path. Keep rules deterministic and independent of presentation. Verify it in isolation, then in the production preview. Select the review procedures below based on the affected systems.
 3. For a defect, reproduce the failure, isolate the cause, correct it and rerun the failing case and adjacent checks. Repeat for unresolved defects. Stop on sufficient evidence or report the actual blocker. No score-driven loop.
-4. Attach evidence to [the review](docs/phase-3.md), update the handoff, inspect staged files and open one PR. Confirm CI on its head. Leave merge and publication to the owner.
+4. Attach evidence to [the review](docs/phase-4.md), update the handoff, inspect staged files and open one PR. Confirm CI on its head. Leave merge and publication to the owner.
 
 ## Review procedures
 

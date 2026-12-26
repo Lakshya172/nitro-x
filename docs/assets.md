@@ -20,3 +20,5 @@ The development workflow adapts [Raptors Way v1.0.0](https://github.com/Rexy-509
 [Third-party notices](../public/THIRD-PARTY-NOTICES.txt) ship with the build. Refresh them on dependency changes. No project-wide redistribution license has been selected by the owner. Public visibility alone does not establish a project license.
 
 For each new asset record the author, source URL or creation method, version, retrieval date, terms, proof of rights, required credits, modifications and shipped path. Reject unclear rights. Keep originals and conversion instructions identifiable. Inspect models for external URIs, texture limits and material counts before inclusion.
+
+Phase 4 screenshots in `docs/screenshots/p4-*.jpg` were captured from the project's own production preview in Chrome on 26 December 2026. Mobile screenshots use emulation. The new controls use existing SVGs and project-authored CSS. Rig texture sharing reuses original procedural artwork. The independent loader experiment uses the installed Rapier distribution locally and adds no shipped vendor code or assets.
