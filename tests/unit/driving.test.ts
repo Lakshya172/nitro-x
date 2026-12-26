@@ -7,6 +7,7 @@ import { animateWheels } from '../../src/engine/rig'
 import { buildPrototype } from '../../src/engine/prototype'
 import { Chase } from '../../src/engine/chase'
 import { Object3D } from 'three'
+import { circuit } from '../../src/game/grounds'
 import { vehicle } from '../../src/config/vehicle'
 
 beforeAll(initPhysics)
@@ -83,19 +84,21 @@ it('turns progressively to either side and reduces steering lock at speed', () =
   }
   car.dispose()
 })
-it('hits the end barrier under full power without tunnelling or retaining impact speed', () => {
+it('deflects along the curved outer barrier under full power without tunnelling', () => {
   const car = new Driving()
   let peak = 0,
-    impact = 0
+    closest = 0
   for (let i = 0; i < 750; i++) {
     car.step(gas)
     peak = Math.max(peak, car.current.speed)
-    impact = Math.max(impact, car.previous.speed - car.current.speed)
-    if (car.current.z < -308)
-      expect(Math.hypot(car.current.x - 64, car.current.z + 308)).toBeLessThan(75)
+    closest = Math.max(closest, Math.abs(circuit.project(car.current.x, car.current.z).offset))
+    expect(Math.abs(circuit.project(car.current.x, car.current.z).offset)).toBeLessThan(
+      circuit.halfWidth,
+    )
   }
   expect(peak).toBeGreaterThan(50)
-  expect(impact).toBeGreaterThan(30)
+  expect(closest).toBeGreaterThan(circuit.halfWidth - 1.3)
+  expect(car.current.yaw).toBeLessThan(-0.3)
   expect(car.current.z).toBeLessThan(-324)
   car.dispose()
 })

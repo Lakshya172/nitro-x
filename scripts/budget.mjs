@@ -10,6 +10,12 @@ function dependencies(key, seen = new Set()) {
 }
 const showroom = dependencies('src/engine/showroom.ts', dependencies('index.html'))
 const drive = dependencies('src/engine/drive.ts')
+for (const key of drive)
+  for (const child of graph[key].dynamicImports ?? []) {
+    if (!showroom.has(key)) dependencies(child, drive)
+  }
+if (!Array.from(drive).some((key) => key.includes('rapier3d-compat')))
+  throw Error('Missing lazy physics entry')
 if (showroom.has('src/engine/drive.ts')) throw Error('Test Drive must load on demand')
 for (const key of showroom) drive.delete(key)
 function check(label, set, maxKiB) {

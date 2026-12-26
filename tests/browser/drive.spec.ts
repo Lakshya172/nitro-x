@@ -18,13 +18,14 @@ test('Pages loads physics only on demand, drives, pauses, brakes and releases bo
   page.on('response', (res) => {
     const url = new URL(res.url())
     if (!url.pathname.startsWith('/nitro-x/') || !res.ok()) errors.push(url.pathname)
-    if (url.pathname.includes('/drive-')) chunks.push(url.pathname)
+    if (/\/(drive|rapier)-/.test(url.pathname)) chunks.push(url.pathname)
   })
   await page.goto('./')
   await page.getByRole('button', { name: 'Ion blue' }).click({ timeout: 20000 })
   expect(chunks).toHaveLength(0)
   await enter(page)
-  expect(chunks.length).toBeGreaterThan(0)
+  for (const name of ['drive', 'rapier'])
+    expect(chunks.some((path) => path.includes('/' + name + '-'))).toBe(true)
   await page.keyboard.down('ArrowUp')
   await page.keyboard.down('KeyD')
   await expect.poll(() => speed(page), { timeout: 12000 }).toBeGreaterThan(15)
@@ -65,8 +66,10 @@ test('Pages loads physics only on demand, drives, pauses, brakes and releases bo
       el.addEventListener(
         'drive:disposed',
         (event) => {
-          const { world, geometries } = (event as CustomEvent).detail
-          document.body.dataset.released = String(world && gl.isContextLost() && geometries === 0)
+          const { world, geometries, textures } = (event as CustomEvent).detail
+          document.body.dataset.released = String(
+            world && gl.isContextLost() && geometries === 0 && textures === 0,
+          )
         },
         { once: true },
       )
@@ -147,4 +150,41 @@ test('lost WebGL restores the paused drive and focus loss requires explicit resu
   await expect(page.locator('[data-speed]')).toHaveText('000')
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect(page.getByText('Resume')).toBeVisible()
+})
+
+test.describe('Neon City display settings', () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 640, height: 360 } })
+  test('route follows the circuit and all four tiers resize a paused session in place', async ({
+    page,
+  }) => {
+    await page.goto('./')
+    await enter(page)
+    await expect(page.locator('[data-sector]')).toHaveText('Launch District')
+    const route = await page.locator('[data-route]').getAttribute('d')
+    expect(route).toMatch(/^M.*Z$/)
+    expect(route!.split('L').length).toBeGreaterThan(900)
+    const canvas = await page.locator('canvas').elementHandle()
+    await page.getByRole('button', { name: 'Pause' }).click()
+    const quality = page.getByRole('combobox')
+    for (const [name, width] of [
+      ['low', 640],
+      ['balanced', 800],
+      ['high', 960],
+      ['ultra', 1280],
+    ] as const) {
+      await quality.selectOption(name)
+      await expect
+        .poll(() =>
+          canvas!.evaluate((el) => (el.isConnected ? (el as HTMLCanvasElement).width : 0)),
+        )
+        .toBe(width)
+      await expect(page.getByRole('dialog')).toBeVisible()
+    }
+    await page.getByText('Resume').click()
+    await expect(page.locator('[data-speed]')).toHaveText('000')
+    await page.keyboard.press('Escape')
+    await page.getByText('Return to showroom').click()
+    await page.getByRole('button', { name: 'Display settings' }).click()
+    await expect(quality).toHaveValue('ultra')
+  })
 })

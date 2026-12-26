@@ -14,7 +14,12 @@ export function lightRig() {
     if (altitude > 1.08 && altitude < 1.25) light = 1.3
     if (altitude > 0.04 && altitude < 0.19 && u < 0.79) light = 1.0
     if (altitude > -0.39 && altitude < -0.33) light = 0.48
-    data.set([light * 0.91, light, light * 1.1, 1], i * 4)
+    const windowBand =
+      altitude > 0.22 && altitude < 0.32 && Math.cos(azimuth * 18) > 0.57 ? 0.68 : 0
+    data.set(
+      [light * 0.91 + windowBand * 0.48, light + windowBand * 0.74, light * 1.1 + windowBand, 1],
+      i * 4,
+    )
   }
   const texture = new T.DataTexture(data, width, height, T.RGBAFormat, T.FloatType)
   texture.mapping = T.EquirectangularReflectionMapping

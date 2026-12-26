@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { buildPrototype } from './prototype'
 import { Model } from './geometry'
+import { angleDelta, emptyFrame, circuit } from '../game/grounds'
 import type { Pose } from '../game/driving'
 import { vehicle } from '../config/vehicle'
 
@@ -55,14 +56,27 @@ export function createRig(color: string) {
   for (const { pivot } of wheels) body.add(pivot)
   const details = new Model()
   const black = new T.MeshStandardMaterial({ color: 0x11141a, roughness: 0.56 })
+  const titanium = new T.MeshStandardMaterial({ color: 0x657084, metalness: 0.88, roughness: 0.3 })
   const reflector = new T.MeshBasicMaterial({ color: 0xff4658 })
   for (const sign of [-1, 1]) {
     details.box(black, [0.05, 0.23, 0.88], [2.274, 0.685, 0.45 * sign])
     details.box(brakeLights, [0.025, 0.041, 0.8], [2.313, 0.727, 0.48 * sign])
     details.box(reflector, [0.026, 0.013, 0.75], [2.315, 0.723, 0.47 * sign])
     details.box(brakeLights, [0.025, 0.018, 0.65], [2.313, 0.65, 0.56 * sign])
+    for (let i = 0; i < 9; i++) {
+      details.box(
+        black,
+        [0.028, 0.076, 0.021],
+        [2.324, 0.72, (0.48 + 0.046 * i) * sign],
+        [sign * 0.42, 0, 0],
+      )
+    }
+    for (let i = 0; i < 3; i++)
+      details.box(titanium, [0.012, 0.006, 0.53], [2.319, 0.41 + 0.02 * i, 0.595 * sign])
+    details.box(paint, [0.022, 0.021, 0.34], [2.325, 0.333, 0.416 * sign])
+    details.box(titanium, [0.045, 0.019, 0.72], [2.342, 0.119, 0.45 * sign])
     details.box(black, [0.054, 0.087, 0.83], [2.284, 0.475, 0.465 * sign])
-    details.box(black, [0.11, 0.055, 0.13], [2.27, 0.64, 0])
+    if (sign === 1) details.box(black, [0.11, 0.055, 0.13], [2.27, 0.64, 0])
     for (let i = 1; i <= 3; i++)
       details.box(black, [0.25, 0.138, 0.029], [2.252, 0.175, sign * i * 0.18])
   }
@@ -103,6 +117,24 @@ export function createRig(color: string) {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.048
   root.add(shadow)
+  const contact = shadow.clone()
+  contact.scale.set(0.72, 0.78, 1)
+  contact.position.y = 0.052
+  root.add(contact)
+  const spill = new T.Mesh(
+    new T.PlaneGeometry(3.2, 1.94),
+    new T.MeshBasicMaterial({
+      map: glow,
+      color: 0xe90022,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    }),
+  )
+  spill.rotation.x = -Math.PI / 2
+  spill.position.set(0, 0.056, 2.36)
+  root.add(spill)
+  const surface = emptyFrame()
   const count = 30
   const points = new Float32Array(count * 3).fill(-100)
   const buffer = new T.BufferGeometry()
@@ -125,14 +157,22 @@ export function createRig(color: string) {
   function update(a: Pose, b: Pose, t: number, elapsed: number) {
     const mix = T.MathUtils.lerp
     root.position.set(mix(a.x, b.x, t), 0, mix(a.z, b.z, t))
-    root.rotation.y = mix(a.yaw, b.yaw, t)
+    const yaw = a.yaw + angleDelta(b.yaw, a.yaw) * t
+    circuit.project(root.position.x, root.position.z, surface)
+    root.position.y = surface.slope * surface.offset
+    const dx = -surface.tz * surface.slope,
+      dz = surface.tx * surface.slope
+    const sy = Math.sin(yaw),
+      cy = Math.cos(yaw)
+    root.rotation.set(-Math.atan(sy * dx + cy * dz), yaw, Math.atan(cy * dx - sy * dz), 'YXZ')
     const roll = mix(a.roll, b.roll, t),
       pitch = mix(a.pitch, b.pitch, t)
     car.rotation.x = roll
     car.rotation.z = -pitch
     car.position.y = Math.abs(roll) * 0.32 + Math.abs(pitch) * 0.4
     animateWheels(wheels, mix(a.steer, b.steer, t), mix(a.spin, b.spin, t))
-    tail.opacity = b.braking ? 0.98 : 0.33
+    tail.opacity = b.braking ? 1 : 0.39
+    spill.material.opacity = b.braking ? 0.51 : 0.105
     brakeLights.color.setHex(b.braking ? 0xff3547 : 0xdb0827)
 
     age += elapsed
@@ -140,12 +180,12 @@ export function createRig(color: string) {
       age = 0
       const sliding = Math.abs(b.slip) > vehicle.slipThreshold || (b.braking && b.speed > 26)
       const side = (particle % 2 === 0 ? 1 : -1) * 0.9
-      const sin = Math.sin(root.rotation.y),
-        cos = Math.cos(root.rotation.y)
+      const sin = sy,
+        cos = cy
       attribute.setXYZ(
         particle,
         root.position.x + side * cos + 1.6 * sin,
-        sliding ? 0.17 : -100,
+        sliding ? root.position.y + 0.17 : -100,
         root.position.z - side * sin + 1.6 * cos,
       )
       particle = (particle + 1) % count
@@ -154,6 +194,14 @@ export function createRig(color: string) {
   }
   return {
     root,
+    surface,
+    quality(tier: number) {
+      dust.visible = tier > 0
+      contact.visible = tier === 3
+      spill.visible = tier >= 2
+      paint.roughness = tier >= 2 ? 0.211 : 0.28
+      paint.envMapIntensity = tier === 3 ? 1.14 : 1
+    },
     target,
     dust,
     update,

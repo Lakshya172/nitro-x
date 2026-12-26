@@ -5,7 +5,9 @@ import { TickClock } from '../game/clock'
 import { renderScale } from '../config/quality'
 import { createGrounds } from './grounds'
 import { createRig } from './rig'
-import { Chase } from './chase'
+import { circuit } from '../game/grounds'
+import { profiles, type Quality } from '../config/quality'
+import { Chase, roadQuery } from './chase'
 import type { DisplayOptions, Status } from './showroom'
 
 export { initPhysics } from '../game/driving'
@@ -23,10 +25,31 @@ export function mountDrive(
   }
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const scene = new T.Scene()
-  createGrounds(scene, options.quality)
+  const init = performance.now()
+  const grounds = createGrounds(scene, options.quality)
+  performance.clearMeasures('grounds')
+  performance.measure('grounds', { start: init })
   const rig = createRig(options.color)
   scene.add(rig.root, rig.dust)
-  const chase = new Chase()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const chase = new Chase(roadQuery(circuit), reduced)
+  let quality = options.quality
+  rig.quality(profiles[quality].lod)
+  const sector = root.querySelector<HTMLElement>('[data-sector]')!
+  const line = root.querySelector<SVGPathElement>('[data-route]')!
+  const xs = circuit.frames.map((f) => f.x),
+    zs = circuit.frames.map((f) => f.z)
+  const minX = Math.min(...xs),
+    minZ = Math.min(...zs)
+  const scale = Math.min(148 / (Math.max(...zs) - minZ), 86 / (Math.max(...xs) - minX))
+  const mapX = (z: number) => 8 + (z - minZ) * scale
+  const mapY = (x: number) => 8 + (x - minX) * scale
+  line.setAttribute(
+    'd',
+    circuit.frames
+      .map((f, i) => (i ? 'L' : 'M') + mapX(f.z).toFixed(2) + ' ' + mapY(f.x).toFixed(2))
+      .join('') + 'Z',
+  )
   const sim = new Driving()
   const clock = new TickClock()
   const controls = new DriverControls()
@@ -62,7 +85,7 @@ export function mountDrive(
     const width = canvas.clientWidth,
       height = canvas.clientHeight
     if (!width || !height) return
-    const scale = renderScale(width, height, devicePixelRatio, options.quality) * resolution
+    const scale = renderScale(width, height, devicePixelRatio, quality) * resolution
     renderer.setSize(Math.round(width * scale), Math.round(height * scale), false)
     chase.resize(width / height)
     invalidate()
@@ -88,6 +111,9 @@ export function mountDrive(
     clock.clear()
     sim.reset()
     rig.clear()
+    chase.reset()
+    if (!reduced)
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' })
     snap = true
     invalidate()
   }
@@ -110,7 +136,9 @@ export function mountDrive(
       previousGear = next
     }
     indicator.style.transform =
-      'translate(' + (p.z + 123) * 0.32 + 'px,' + (p.x - 64) * 0.32 + 'px)'
+      'translate(' + mapX(rig.root.position.z) + 'px,' + mapY(rig.root.position.x) + 'px)'
+    const name = circuit.sector(rig.surface.distance).name
+    if (sector.textContent !== name) sector.textContent = name
   }
   function diagnostics(now: number) {
     if (!started) {
@@ -170,7 +198,18 @@ export function mountDrive(
     if (!paused || snap) {
       const p = sim.current
       rig.update(sim.previous, p, clock.alpha, clock.elapsed)
-      chase.follow(rig.target, rig.root.rotation.y, p.speed, input.steer, clock.elapsed, snap)
+      const ratio = clock.alpha
+      const speed = T.MathUtils.lerp(sim.previous.speed, p.speed, ratio)
+      const steering = T.MathUtils.lerp(sim.previous.steer, p.steer, ratio)
+      grounds.update(rig.root.position.x, rig.root.position.z, rig.surface.distance)
+      chase.follow(
+        rig.target,
+        rig.root.rotation.y,
+        speed,
+        Math.tanh(steering * 9),
+        clock.elapsed,
+        snap,
+      )
       snap = false
       hud()
     }
@@ -263,6 +302,10 @@ export function mountDrive(
         materials.add(obj.material)
     })
     for (const mat of materials) {
+      if (mat instanceof T.ShaderMaterial)
+        for (const uniform of Object.values(mat.uniforms)) {
+          if (uniform.value instanceof T.Texture) textures.add(uniform.value)
+        }
       for (const value of Object.values(mat)) if (value instanceof T.Texture) textures.add(value)
       mat.dispose()
     }
@@ -272,7 +315,11 @@ export function mountDrive(
     renderer.forceContextLoss()
     canvas.dispatchEvent(
       new CustomEvent('drive:disposed', {
-        detail: { world: sim.disposed, geometries: renderer.info.memory.geometries },
+        detail: {
+          world: sim.disposed,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+        },
       }),
     )
   }
@@ -285,5 +332,18 @@ export function mountDrive(
     opts,
   )
   resize()
-  return { pause, reset, dispose }
+  return {
+    pause,
+    reset,
+    dispose,
+    changeQuality(next: Quality) {
+      quality = next
+      grounds.setQuality(next)
+      rig.quality(profiles[next].lod)
+      slow = 0
+      resolution = 1
+      cap = false
+      resize()
+    },
+  }
 }

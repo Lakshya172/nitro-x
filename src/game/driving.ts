@@ -1,18 +1,28 @@
-import R from '@dimforge/rapier3d-compat'
+import type Rapier from '@dimforge/rapier3d-compat'
 import { vehicle as v } from '../config/vehicle'
 import { dt } from './clock'
 import { Motor, clamp } from './controller'
-import { barriers } from './grounds'
+import { angleDelta, deck } from './grounds'
 import type { DriverInput } from './contracts'
 
+let R: typeof Rapier
 let ready: Promise<void> | undefined
 export function initPhysics() {
-  return (ready ??= R.init())
+  return (ready ??= import('@dimforge/rapier3d-compat')
+    .then(async (module) => {
+      R = module.default
+      await R.init()
+    })
+    .catch((error) => {
+      ready = undefined
+      throw error
+    }))
 }
 export function pose() {
   return {
     x: 0,
     z: 0,
+    y: 0,
     yaw: 0,
     speed: 0,
     slip: 0,
@@ -30,27 +40,30 @@ const zero = { x: 0, y: 0, z: 0 }
 export class Driving {
   private readonly world = new R.World({ x: 0, y: -v.gravity, z: 0 })
   private readonly motor = new Motor()
-  private readonly body: R.RigidBody
+  private readonly body: Rapier.RigidBody
   readonly current = pose()
   readonly previous = pose()
   tick = 0
   disposed = false
   constructor() {
     this.world.timestep = dt
-    this.world.createCollider(
-      R.ColliderDesc.cuboid(300, 0.5, 500)
-        .setTranslation(0, -0.5, -100)
-        .setFriction(0)
-        .setFrictionCombineRule(R.CoefficientCombineRule.Min),
-    )
-    for (const b of barriers) {
-      this.world.createCollider(
-        R.ColliderDesc.cuboid(b.width / 2, 0.75, b.length / 2)
-          .setTranslation(b.x, 0.75, b.z)
-          .setRotation({ x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) })
+    // Upper 16 bits are membership, lower 16 are the mask. Feet touch only
+    // the deck (1↔2) and the rounded body touches only the walls (4↔8).
+    for (const surface of [deck.road, deck.left, deck.right]) {
+      const vertices = surface.positions.slice(0, -6)
+      const indices = surface.indices.map((i) => i % (vertices.length / 3))
+      const collider = R.ColliderDesc.trimesh(vertices, indices, R.TriMeshFlags.FIX_INTERNAL_EDGES)
+      if (surface === deck.road)
+        collider
+          .setCollisionGroups(0x00010002)
+          .setFriction(0)
+          .setFrictionCombineRule(R.CoefficientCombineRule.Min)
+      else
+        collider
+          .setCollisionGroups(0x00040008)
           .setFriction(v.friction)
-          .setRestitution(v.restitution),
-      )
+          .setRestitution(v.restitution)
+      this.world.createCollider(collider)
     }
     this.body = this.world.createRigidBody(
       R.RigidBodyDesc.dynamic()
@@ -60,12 +73,24 @@ export class Driving {
         .setCanSleep(false),
     )
     this.world.createCollider(
-      R.ColliderDesc.cuboid(v.halfWidth, v.halfHeight, v.halfLength)
+      R.ColliderDesc.capsule(v.halfLength - v.halfWidth, v.halfWidth)
+        .setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 })
         .setMass(v.mass)
+        .setCollisionGroups(0x00080004)
         .setFriction(v.friction)
         .setRestitution(0),
       this.body,
     )
+    for (const x of [-0.9, 0.9])
+      for (const z of [-v.wheelbase / 2, v.wheelbase / 2])
+        this.world.createCollider(
+          R.ColliderDesc.ball(v.wheelRadius)
+            .setTranslation(x, v.wheelRadius - v.halfHeight, z)
+            .setMass(0)
+            .setFriction(0)
+            .setCollisionGroups(0x00020001),
+          this.body,
+        )
   }
   step(input: DriverInput) {
     if (this.disposed) throw Error('Driving world released')
@@ -77,8 +102,8 @@ export class Driving {
       pos = this.body.translation(),
       vel = this.body.linvel()
     // Unwrap once here so interpolation remains continuous across full revolutions.
-    const delta = 2 * Math.atan2(q.y, q.w) - p.yaw
-    p.yaw += Math.atan2(Math.sin(delta), Math.cos(delta))
+    p.yaw += angleDelta(2 * Math.atan2(q.y, q.w), p.yaw)
+    p.y = pos.y - v.halfHeight
     p.x = pos.x
     p.z = pos.z
     const sin = Math.sin(p.yaw),

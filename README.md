@@ -1,10 +1,12 @@
 # NITRO-X
 
-An original browser-based 3D arcade racing project. Phase 1 adds a playable APEX GT Test Drive to the WebGL 2 showroom. Choose a paint color and graphics profile, then select **Test Drive** to enter the proving ground.
+An original browser-based 3D arcade racing project. Phase 2 brings the APEX GT to **Neon City · Circuit 01**, a 2.06 km banked street circuit. Choose a finish in the WebGL 2 showroom and select **Test Drive**.
 
-![Driving the Apex GT on the sunset straight](docs/screenshots/corner.jpg)
+![APEX GT on the Neon City starting grid](docs/screenshots/drive-desktop.jpg)
 
-[Starting grid](docs/screenshots/drive-desktop.jpg) · [Touch controls](docs/screenshots/drive-landscape.jpg) · [Portrait](docs/screenshots/drive-phone.jpg)
+[Straight](docs/screenshots/straight.jpg) · [Pulse Tunnel](docs/screenshots/tunnel.jpg) · [Skyline Bend](docs/screenshots/corner.jpg) · [Pause](docs/screenshots/pause.jpg) · [Desktop Ultra](docs/screenshots/ultra.jpg)
+
+Emulated touch layouts · [Balanced](docs/screenshots/drive-landscape.jpg) · [Low](docs/screenshots/low.jpg) · [Portrait](docs/screenshots/drive-phone.jpg)
 
 ## Drive
 
@@ -16,7 +18,9 @@ An original browser-based 3D arcade racing project. Phase 1 adds a playable APEX
 | Reset at the grid   | R              | Circular arrow        |
 | Pause or resume     | Escape         | Pause, then Resume    |
 
-Follow the straight, avoid the striped impact blocks, brake at the transverse lines and turn right at the chevrons. Release the accelerator before the bend. Simultaneous steering and throttle work on both input types. The pause menu returns to the showroom. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Space is reserved for Phase 3. This prototype has no scoring, opponents, audio or networking.
+Accelerate into Pulse Tunnel. Use the 150, 100 and 50 metre boards to judge braking for the sweeping right turn. Follow the green chevrons through the switchback and the harbour crossing, then drive through the chequered line to continue around the circuit.
+
+Steering and throttle work together. Pause to change graphics quality, reset or return to the showroom. Your paint and quality choices carry across modes in this session. Focus loss and context interruptions require manual resume. F3 toggles the development HUD. Space is reserved for Phase 3. This prototype has no scoring, opponents, audio or networking.
 
 ## Showroom
 
@@ -45,7 +49,7 @@ Open [the showroom](http://127.0.0.1:5173/nitro-x/). Drag, swipe or focus the ca
 | `npm run build`    | Generate static assets in `dist/`                                                                             |
 | `npm run preview`  | Serve the build at [the Pages subpath](http://localhost:4173/nitro-x/)                                        |
 | `npm run test:e2e` | Launch a fresh preview on port 4173 against an existing build                                                 |
-| `npm run measure`  | Measure the showroom, driving and three mode switches in installed Chrome on port 4189 after building         |
+| `npm run measure`  | Measure the showroom, driving and five drive sessions in installed Chrome on port 4189 after building         |
 
 Stop any preview on 4173 before running browser tests. On Linux use `npm run browsers -- --with-deps`. Browser binaries stay in the ignored project-local `.playwright/` folder. No backend, environment file or API key is required.
 
