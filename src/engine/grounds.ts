@@ -264,11 +264,15 @@ export function createGrounds(scene: T.Scene, quality: Quality) {
   batch(scene, basic(0xff538c), pink)
   batch(scene, basic(0x273654), glass)
   let tier = 0
-  function setQuality(value: Quality) {
+  function setQuality(
+    value: Quality,
+    skylineLevel: number = profiles[value].lod,
+    roadLevel: number = profiles[value].lod,
+  ) {
     tier = profiles[value].lod
     posts.visible = tier > 0
-    road(tier)
-    city(tier)
+    road(roadLevel)
+    city(skylineLevel)
   }
   setQuality(quality)
   function update(x: number, z: number, s: number) {

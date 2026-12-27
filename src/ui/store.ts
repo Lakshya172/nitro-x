@@ -8,7 +8,7 @@ export const finishes = [
   ['Graphite', '#393d45'],
 ] as const
 export const useDisplay = create<DisplayOptions>(() => ({
-  quality: window.matchMedia('(pointer: coarse)').matches ? 'balanced' : 'high',
+  quality: window.matchMedia('(pointer: coarse)').matches ? 'automatic' : 'high',
   spin: false,
   color: finishes[0][1],
 }))

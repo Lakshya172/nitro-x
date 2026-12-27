@@ -245,14 +245,6 @@
 }
 .pads [data-action='nitro'] {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 12px);
-  background: #121b17da;
-  color: var(--volt);
-  border-color: var(--volt);
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
 }
 .pause.results > div {
   width: min(94vw, 580px);
@@ -300,7 +292,7 @@
     display: none;
   }
 }
-@media (pointer: coarse), (max-width: 800px) {
+@media (any-pointer: coarse), (max-width: 800px) {
   .raceTime,
   .standing {
     top: max(12px, env(safe-area-inset-top));
@@ -428,9 +420,6 @@
   .modes .start svg {
     display: none;
   }
-  .solo .tip {
-    display: none;
-  }
 }
 @media (orientation: portrait) {
   .solo .speedometer {
@@ -450,10 +439,6 @@
   }
   .solo nav {
     gap: 3px;
-  }
-  .solo nav button {
-    min-width: 37px;
-    width: 37px;
   }
 }
 .route svg {
@@ -484,7 +469,7 @@
     top: 15%;
   }
 }
-@media (pointer: coarse) and (orientation: landscape) {
+@media (any-pointer: coarse) and (orientation: landscape) {
   [data-nitro] {
     bottom: max(4vh, env(safe-area-inset-bottom));
     right: calc(50% + 8px);

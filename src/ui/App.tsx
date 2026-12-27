@@ -3,7 +3,7 @@ import type { SoloSettings } from '../game/contracts'
 import { Drive } from './Drive'
 import { useEffect, useRef, useState } from 'react'
 import type { mountShowroom, Status } from '../engine/showroom'
-import { profiles, type Quality } from '../config/quality'
+import { preferences, type Preference } from '../config/quality'
 import { finishes, useDisplay } from './store'
 
 const Setup = lazy(() => import('./Setup'))
@@ -72,9 +72,9 @@ function Settings({ close, reset }: { close: () => void; reset: () => void }) {
         Graphics quality
         <select
           value={quality}
-          onChange={(e) => useDisplay.setState({ quality: e.target.value as Quality })}
+          onChange={(e) => useDisplay.setState({ quality: e.target.value as Preference })}
         >
-          {Object.keys(profiles).map((name) => (
+          {preferences.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
@@ -121,7 +121,7 @@ function Showroom({ enter }: { enter: (mode: true | SoloSettings) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<Status>('loading')
   const [settings, setSettings] = useState(false)
-  const [fullscreen, setFullscreen] = useState(false)
+  const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement)
   const [touch, setTouch] = useState(matchMedia('(pointer: coarse)').matches)
   const [error, setError] = useState('')
   const color = useDisplay((s) => s.color)
@@ -153,6 +153,7 @@ function Showroom({ enter }: { enter: (mode: true | SoloSettings) => void }) {
   }, [])
   async function toggleFullscreen() {
     try {
+      setError('')
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {

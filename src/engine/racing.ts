@@ -60,7 +60,7 @@ function jets(parent: T.Group, material: T.SpriteMaterial, reduced: boolean) {
   return (on: boolean, t: number, lod: number) => {
     group.visible = on
     burst.visible = !reduced && lod > 0
-    if (!on || reduced) return
+    if (!on || !burst.visible) return
     for (let i = 0; i < 18; i++) {
       const age = (t * 3.2 + i * 0.37) % 1
       points.setXYZ(
@@ -147,7 +147,7 @@ export function raceView(
     items = tokens(scene, aura)
   aura.opacity = 0.42
   const entries = race.racers.map((_, i) => {
-    const model = i ? createRig(colors[i - 1]!, true) : rig
+    const model = i ? createRig(colors[i - 1]!, true, rig.maps) : rig
     if (i) scene.add(model.root, model.dust)
     const marker = root.querySelector<HTMLElement>('[data-rival="' + i + '"]')
     if (marker) marker.style.backgroundColor = colors[i - 1]!
@@ -163,14 +163,16 @@ export function raceView(
   let oldCharge = -1,
     lastTick = -1,
     boost = 0,
+    particles = true,
     level = 2
   const write = (el: HTMLElement, value: string) => {
     if (el.textContent !== value) el.textContent = value
   }
   return {
-    quality(q: Quality) {
+    quality(q: Quality, dust: boolean, lighting: number) {
+      particles = dust
       level = profiles[q].lod
-      for (const entry of entries) entry.model.quality(level)
+      for (const entry of entries) entry.model.quality(level, particles, lighting)
     },
     clear() {
       lastTick = oldCharge = -1
@@ -194,7 +196,7 @@ export function raceView(
           const p = racer.car.current
           const d = (p.x - rig.root.position.x) ** 2 + (p.z - rig.root.position.z) ** 2
           model.root.visible = d < (level < 2 ? 170 : 240) ** 2
-          model.dust.visible = level > 0 && d < 48 ** 2
+          model.dust.visible = particles && d < 48 ** 2
           if (model.root.visible) {
             model.update(racer.car.previous, p, alpha, elapsed)
             model.detail(d < (level < 2 ? 40 : 72) ** 2)
@@ -205,7 +207,7 @@ export function raceView(
           const y = mapY(p.x) + (i === 1 ? -7 : 7) * spread
           marker!.style.transform = 'translate(' + x + 'px,' + y + 'px)'
         }
-        jet(racer.boost, t, level)
+        jet(racer.boost && model.root.visible, t, particles ? level : 0)
       }
       const player = r.player
       boost += (Number(player.boost) - boost) * (1 - Math.exp(-elapsed * 7))

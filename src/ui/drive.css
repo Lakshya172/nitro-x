@@ -30,7 +30,6 @@
   background: white;
 }
 .drive {
-  touch-action: none;
   overscroll-behavior: contain;
 }
 .drive:after {
@@ -60,7 +59,7 @@
 .drive nav {
   gap: 10px;
 }
-.drive button {
+.pads button {
   touch-action: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -277,7 +276,7 @@ output {
     margin: 0;
   }
 }
-@media (pointer: coarse), (max-width: 620px) {
+@media (any-pointer: coarse), (max-width: 620px) {
   .keys {
     display: none;
   }
@@ -294,15 +293,6 @@ output {
   .pads > div {
     display: flex;
     align-items: flex-end;
-    gap: 12px;
-  }
-  .pads button {
-    width: clamp(59px, 8.6vw, 94px);
-    height: clamp(60px, 8.6vw, 94px);
-    background: #0a0f19ae;
-    border: 1px solid #fff9;
-    border-radius: 18px;
-    color: white;
   }
   .pads svg {
     width: 32px;
@@ -310,15 +300,7 @@ output {
     pointer-events: none;
     stroke-width: 2.8;
   }
-  .pads [data-action='accelerate'] {
-    background: var(--volt);
-    color: var(--black);
-    height: clamp(80px, 11.4vw, 125px);
-  }
-  .pads button:active {
-    color: var(--black);
-    background: white;
-  }
+
   .speedometer {
     font-size: clamp(26px, 3.8vw, 46px);
     right: 50%;
@@ -330,7 +312,7 @@ output {
     font-size: 9px;
   }
 }
-@media (orientation: portrait) and (pointer: coarse),
+@media (orientation: portrait) and (any-pointer: coarse),
   (max-width: 620px) and (orientation: portrait) {
   .tip {
     display: block;
@@ -390,11 +372,8 @@ output {
   font-size: 14px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .drive .telemetry {
-    animation: enter 0.42s ease-out;
-  }
   .drive canvas {
-    animation: enter 0.35s ease-out;
+    animation: enter 0.2s ease-out;
   }
   .pause > div {
     animation: enter 0.18s ease-out;
@@ -410,7 +389,7 @@ output {
     }
   }
 }
-@media (pointer: coarse), (max-width: 620px) {
+@media (any-pointer: coarse), (max-width: 620px) {
   .map {
     display: block;
     top: max(65px, calc(env(safe-area-inset-top) + 53px));

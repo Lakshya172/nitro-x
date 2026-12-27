@@ -2,11 +2,12 @@ import type { SoloSettings } from '../game/contracts'
 import type { Result } from '../game/race'
 import './race.css'
 import { useEffect, useRef, useState } from 'react'
-import { profiles, type Quality } from '../config/quality'
+import { preferences, type Preference } from '../config/quality'
 import { useDisplay } from './store'
 import type { mountDrive } from '../engine/drive'
 import type { Status } from '../engine/showroom'
 import './drive.css'
+import './mobile.css'
 
 function Controls({ race }: { race: boolean }) {
   return (
@@ -47,6 +48,7 @@ function Controls({ race }: { race: boolean }) {
 }
 
 export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSettings }) {
+  const [attempt, retry] = useState(0)
   const [rows, finish] = useState<readonly Result[]>()
   const root = useRef<HTMLElement>(null)
   const session = useRef<ReturnType<typeof mountDrive>>(undefined)
@@ -90,10 +92,11 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
       session.current?.dispose()
       session.current = undefined
     }
-  }, [settings])
+  }, [settings, attempt])
   return (
     <main className={settings ? 'drive solo' : 'drive'} ref={root}>
       <canvas
+        key={attempt}
         aria-label={
           settings ? 'Solo Race on Neon City Circuit 01' : 'Test drive on Neon City Circuit 01'
         }
@@ -101,7 +104,7 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
       <div className="telemetry" hidden={status !== 'ready' || paused || !!rows}>
         {settings && (
           <>
-            <div className="standing">
+            <div className="standing" role="group" aria-label="Position and lap">
               <b data-rank="" /> / {settings.racers}
               <small>
                 Lap <span data-lap="" />
@@ -179,11 +182,11 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
           <kbd>R</kbd> Reset <kbd>Esc</kbd> Pause
         </div>
         <Controls race={!!settings} />
-        <div className="tip">Rotate for a wider view</div>
+        <div className="tip">{settings ? 'Rotate for landscape' : 'Rotate for a wider view'}</div>
         {import.meta.env.DEV && <output data-debug="" />}
       </div>
       {status === 'ready' && paused && (
-        <div className="pause" role="dialog" aria-label="Paused">
+        <div className="pause" role="dialog" aria-modal="true" aria-label="Paused">
           <div>
             <small>Neon City / 01</small>
             <h1>Paused</h1>
@@ -207,12 +210,12 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
               <select
                 value={quality}
                 onChange={(e) => {
-                  const next = e.target.value as Quality
+                  const next = e.target.value as Preference
                   useDisplay.setState({ quality: next })
                   session.current?.changeQuality(next)
                 }}
               >
-                {Object.keys(profiles).map((value) => (
+                {preferences.map((value) => (
                   <option key={value} value={value}>
                     {value}
                   </option>
@@ -224,7 +227,7 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
         </div>
       )}
       {status === 'ready' && rows && settings && (
-        <div role="dialog" aria-label="Race results" className="pause results">
+        <div role="dialog" aria-modal="true" aria-label="Race results" className="pause results">
           <div>
             <small>
               Neon City 01 &nbsp; / &nbsp; {settings.minutes} min &nbsp; / &nbsp;{' '}
@@ -281,6 +284,20 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
                   ? 'WebGL 2 is unavailable.'
                   : 'Could not load Neon City.'}
             </p>
+          )}
+          {(status === 'failed' || status === 'unsupported') && (
+            <button
+              className="reset"
+              onClick={() => {
+                pause(false)
+                finish(undefined)
+                report('loading')
+                setStage('Loading engine')
+                retry((n) => n + 1)
+              }}
+            >
+              Retry
+            </button>
           )}
           <button onClick={exit}>{settings ? 'Return to menu' : 'Return to showroom'}</button>
         </div>

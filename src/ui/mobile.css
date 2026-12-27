@@ -1,0 +1,277 @@
+/* Keep the interactive area inside the visual viewport. Dialogs can still scroll. */
+.setup[open],
+dialog {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 16px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px);
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overscroll-behavior: contain;
+}
+.drive .pause {
+  padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(10px, var(--safe-bottom))
+    max(12px, var(--safe-left));
+  align-items: safe center;
+  overscroll-behavior: contain;
+}
+.drive .pause > div {
+  max-width: 100%;
+}
+.drive .pause button {
+  touch-action: manipulation;
+}
+.drive .cover {
+  overflow: auto;
+  align-content: safe center;
+}
+.drive .cover .reset {
+  width: min(260px, 80vw);
+  margin: 0;
+}
+.drive .cover button {
+  min-height: 44px;
+}
+.setup fieldset [aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--volt);
+}
+.setup .finish select {
+  padding: 0 6px;
+  width: 108px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setup[open] {
+    animation: enter 0.16s ease-out;
+  }
+}
+@media (any-pointer: coarse), (max-width: 620px) {
+  .drive {
+    --inset-l: max(var(--edge), calc(var(--safe-left) + 8px));
+    --inset-r: max(var(--edge), calc(var(--safe-right) + 8px));
+    --top: max(12px, calc(var(--safe-top) + 5px));
+    --base: max(5dvh, calc(var(--safe-bottom) + 8px));
+    --key: clamp(50px, min(9vw, 19dvh), 92px);
+    --gap: clamp(7px, 1.5vw, 16px);
+  }
+  .drive header,
+  .drive .pads {
+    left: var(--inset-l);
+    right: var(--inset-r);
+  }
+  .drive header,
+  .standing,
+  .raceTime {
+    top: var(--top);
+  }
+  .standing,
+  .drive .map {
+    left: var(--inset-l);
+  }
+  .drive .map {
+    top: calc(var(--top) + 52px);
+  }
+  .drive .pads {
+    bottom: var(--base);
+    touch-action: none;
+    -webkit-user-select: none;
+  }
+  .pads > div {
+    gap: var(--gap);
+  }
+  .drive .pads button {
+    width: var(--key);
+    height: var(--key);
+    min-width: 44px;
+    border-radius: clamp(12px, 2vw, 21px);
+    border: 1px solid #e8f1ff9c;
+    background: linear-gradient(157deg, #253141ed, #080e17d9);
+    box-shadow:
+      0 3px 12px #04091154,
+      inset 0 2px #ffffff21;
+    color: white;
+  }
+  .drive .pads [data-action='accelerate'] {
+    background: linear-gradient(165deg, #d7ff8a, var(--volt) 48%, #91da16);
+    color: #141d0c;
+    height: calc(var(--key) * 1.3);
+    border-color: #e0ff9c;
+  }
+  .drive .pads [data-action='nitro'] {
+    width: clamp(48px, calc(var(--key) * 0.91), 72px);
+    height: clamp(48px, calc(var(--key) * 0.91), 72px);
+    bottom: calc(100% + var(--gap));
+    right: 0;
+    border-radius: 50%;
+    color: var(--volt);
+    border: 2px solid;
+    background: radial-gradient(circle, #2a401af5, #0a1511ed);
+  }
+  .drive .pads button[data-held] {
+    color: #0b1014;
+    background: white;
+    box-shadow:
+      0 0 0 3px var(--volt),
+      inset 0 3px 5px #0003;
+  }
+  .drive .speedometer,
+  .drive [data-nitro] {
+    bottom: var(--base);
+  }
+  .drive [data-countdown] {
+    top: calc(var(--top) + 44px);
+  }
+  .drive .speedometer span {
+    font-size: max(0.18em, 8px);
+  }
+  .drive [data-nitro] {
+    text-shadow:
+      0 1px 4px black,
+      0 2px 2px black;
+  }
+  .drive [data-nitro].firing span {
+    font-size: 0;
+  }
+  .drive [data-nitro].firing span:after {
+    content: 'Boost';
+    font-size: 10px;
+  }
+}
+@media (any-pointer: coarse) and (orientation: portrait),
+  (max-width: 620px) and (orientation: portrait) {
+  .drive {
+    --key: clamp(51px, 16vw, 84px);
+    --gap: clamp(7px, 2vw, 14px);
+  }
+  .drive .speedometer,
+  .solo .speedometer {
+    top: calc(var(--top) + 59px);
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%) skew(-9deg);
+    font-size: clamp(24px, 6.9vw, 38px);
+    width: max-content;
+  }
+  .drive [data-nitro] {
+    top: calc(var(--top) + 65px + clamp(35px, 9vw, 50px));
+    bottom: auto;
+    width: clamp(96px, 26vw, 130px);
+  }
+  .drive [data-countdown] {
+    top: calc(var(--top) + 144px);
+  }
+  .drive .tip {
+    display: block;
+    bottom: var(--base);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: white;
+    pointer-events: none;
+  }
+  .drive .pads {
+    bottom: calc(var(--base) + 22px);
+  }
+  .drive .map {
+    transform: scale(0.48);
+  }
+  .drive .location span {
+    letter-spacing: 0.08em;
+  }
+  .drive .raceTime {
+    min-width: 0;
+  }
+  .drive .raceTime b {
+    font-size: 18px;
+  }
+  .drive .raceTime small {
+    font-size: 8px;
+  }
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  .drive {
+    --key: clamp(46px, 8.7vw, 58px);
+    --gap: 7px;
+  }
+  .solo.drive .speedometer {
+    font-size: 23px;
+    right: 50%;
+    left: auto;
+    transform: translateX(50%) skew(-9deg);
+  }
+  .solo.drive [data-nitro] {
+    bottom: auto;
+    top: calc(var(--top) + 56px);
+    right: var(--inset-r);
+    width: 100px;
+    padding: 6px;
+    border-radius: 4px;
+    background: #080d16de;
+    transform: skew(-9deg);
+  }
+  .drive .map {
+    transform: scale(0.5);
+  }
+  .setup[open] {
+    grid-template-columns: 34% 66%;
+  }
+  .setup .event,
+  .setup .options {
+    padding: 12px;
+    gap: 7px;
+  }
+  .setup .options {
+    padding-right: 36px;
+  }
+  .setup .route {
+    position: static;
+    width: 100%;
+  }
+  .setup .event select {
+    font: 700 11px Arial;
+  }
+  .setup .event small {
+    font-size: 8px;
+  }
+  .setup .event h1 {
+    white-space: normal;
+  }
+}
+@media (max-width: 360px) {
+  .drive {
+    --edge: 12px;
+  }
+  .drive .map {
+    transform: scale(0.4);
+  }
+  .drive .raceTime {
+    left: 45%;
+  }
+  .setup .options,
+  .setup .event {
+    padding: 12px;
+  }
+  .setup .finish select {
+    width: 92px;
+    font-size: 12px;
+  }
+}
+@media (min-width: 730px) and (orientation: portrait) {
+  .drive .map {
+    transform: scale(0.82);
+  }
+  .drive [data-countdown] {
+    top: calc(var(--top) + 178px);
+  }
+}
+@media (max-height: 350px) {
+  .drive .pause h1 {
+    font-size: 23px;
+  }
+  .pause.results th,
+  .pause.results td {
+    padding: 5px;
+  }
+  .drive .cover {
+    gap: 7px;
+  }
+  .drive .cover button {
+    margin: 0;
+  }
+}
