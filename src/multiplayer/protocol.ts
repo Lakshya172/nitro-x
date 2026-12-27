@@ -209,6 +209,9 @@ export class NetworkClock {
   offset = 0
   rtt = 0
   private best = Infinity
+  get synchronized() {
+    return Number.isFinite(this.best)
+  }
   sample(sent: number, remote: number, now: number) {
     const delay = now - sent
     if (!Number.isFinite(delay + remote) || delay < 0 || delay > 5000 || remote < 0) return

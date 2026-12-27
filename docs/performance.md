@@ -42,7 +42,7 @@ The [unit fixture](../tests/unit/private.test.ts) routes a guest through queued 
 |              100 |  241 |       608 | 6.10 / 6.13           |                 0.020 |
 |              200 |  242 |       610 | 0.18 / 0.41           |                 0.030 |
 
-The production manifest budget check measured showroom 225,065 bytes, extra drive 1,664,433 bytes and private lobby 80,295 bytes gzip including its additional dependencies. The private entry has a 115 KiB limit. The existing embedded Rapier chunk still produces a size warning.
+The production manifest budget check measured showroom 225,064 bytes, extra drive 1,664,432 bytes and private lobby 80,335 bytes gzip including its additional dependencies. The private entry has a 115 KiB limit. The existing embedded Rapier chunk still produces a size warning.
 
 ## Phase 4 · Cross-device reliability
 

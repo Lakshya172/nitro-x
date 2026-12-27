@@ -80,6 +80,12 @@ async function start(i) {
     })
   }
   await page.goto('http://127.0.0.1:' + port + '/nitro-x/?emulator')
+  if (process.env.CI) {
+    // GitHub's Linux runner renders both WebGL scenes in software.
+    await press(page, 'Display settings')
+    await page.getByLabel('Graphics quality').selectOption('low')
+    await press(page, 'Close')
+  }
   await press(page, 'Private Race')
   await page.getByLabel('Driver name').fill(['Atlas', 'Blaze', 'Rio', 'Echo', 'Spare'][i])
   console.log(i, engine.name(), browser.version(), viewport)

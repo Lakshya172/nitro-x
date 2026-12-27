@@ -233,7 +233,7 @@ export class Session {
       return
     }
     for (const [s, p] of this.peers) {
-      p.poll(now)
+      p.poll(now, !!this.settings && !this.round?.gate.committed)
       if (this.ended) return
       if (p.status === 'connected') {
         this.lastSeen.set(s, now)
@@ -269,7 +269,7 @@ export class Session {
             for (const s of this.peers.keys()) this.send(s, 'plan', gate.start)
           }
         }
-      } else if (!gate.committed) this.send('s0', 'loaded')
+      } else if (!gate.committed && this.clocks.get('s0')?.synchronized) this.send('s0', 'loaded')
       if (import.meta.env.DEV)
         window.dispatchEvent(
           new CustomEvent('network:sample', {

@@ -187,10 +187,12 @@ export class Peer implements Transport {
     this.retryAt = performance.now() + 650
     this.change()
   }
-  poll(now: number) {
+  poll(now: number, preparing = false) {
     if (this.closed || this.status === 'failed') return
     if (this.status === 'connected') {
-      if (now - this.last > 4500) this.interrupt()
+      // Shader compilation and WASM initialization can block the main thread.
+      // While on the grid, Session enforces its own bounded load / ACK deadline.
+      if (!preparing && now - this.last > 4500) this.interrupt()
       return
     }
     if (now - this.since > 15000 || (this.attempts >= 3 && now >= this.retryAt)) {

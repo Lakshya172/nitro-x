@@ -78,7 +78,7 @@ No bots enter a private room. The existing solo pilot tests retain their own det
 
 ### UI
 
-Reviewed real grid, code entry, touch, racing, reconnect and standings captures. QG-007 found the compact leaderboard obscuring the map. Moving it to the right of the map cleared the overlap. The touch journey checks their rectangles. A separate early rule test identified an incorrect parent depth for the seat epoch. Retesting includes stale epochs and concurrent writes.
+Reviewed real grid, code entry, touch, racing, reconnect and standings captures. QG-007 found the compact leaderboard obscuring the map. Moving it to the right of the map cleared the overlap. The touch journey checks their rectangles. The first Linux CI check reached Ready but lost peer liveness during pre-grid load. The preparation deadline now governs silence while loading, with an explicit clock sample before readiness. The private CI scenario selects Low through the actual settings menu for software rendering. A regression test distinguishes preparation from race silence. A separate early rule test identified an incorrect parent depth for the seat epoch. Retesting includes stale epochs and concurrent writes.
 
 ### Performance
 
@@ -86,7 +86,7 @@ QG-003 uses production and instrumented runs separately. The four-driver host re
 
 ### QA
 
-Local verification passed 53 Vitest cases and all 15 Playwright regressions. Separate private-room tests passed in Chrome and bundled Chromium. The staged secret scan had no secret findings. The only email match was the required upstream idb copyright notice. All 180 local documentation links resolved.
+Local verification passed 54 Vitest cases and all 15 Playwright regressions. Separate private-room tests passed in Chrome and bundled Chromium. The staged secret scan had no secret findings. The only email match was the required upstream idb copyright notice. All 180 local documentation links resolved.
 
 Reproduction uses `npm ci`, `npm run browsers`, `npm run verify`, `npm run test:private`, `npm run measure`, the 46-second expiry case and the browser matrix. CI performs verification before its emulator smoke check. The other scenarios remain local checks. [Test commands](networking.md#local-reproduction).
 

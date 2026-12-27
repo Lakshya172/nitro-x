@@ -1,3 +1,4 @@
+import { Peer } from '../../src/multiplayer/peer'
 import { beforeAll, expect, it } from 'vitest'
 import { Fleet, initPhysics } from '../../src/game/driving'
 import { circuit } from '../../src/game/grounds'
@@ -76,7 +77,9 @@ it('requires connected, ready seats and a single acknowledgement per guest for t
   expect(gate.confirm(2, 2200, 330)).toBe(true)
   expect(gate.confirm(2, 2200, 340)).toBe(false)
   const clock = new NetworkClock()
+  expect(clock.synchronized).toBe(false)
   clock.sample(50, 500, 150)
+  expect(clock.synchronized).toBe(true)
   clock.sample(50, 800, 350)
   expect(clock.offset).toBe(400)
 })
@@ -264,3 +267,19 @@ it.each([0, 50, 100, 200])(
     client.dispose()
   },
 )
+it('does not mistake a slow first frame for lost traffic during bounded preparation', () => {
+  const link = new Peer(
+    { listen: () => () => {}, post: async () => {} },
+    { seat: 's1', epoch: 8, code: 'ABC234', uid: 'guest' },
+    's1',
+    'host',
+    () => {},
+    () => {},
+  )
+  link.status = 'connected'
+  link.poll(6000, true)
+  expect(link.status).toBe('connected')
+  link.poll(6000, false)
+  expect(link.status).toBe('reconnecting')
+  link.close()
+})
