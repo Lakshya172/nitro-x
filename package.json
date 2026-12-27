@@ -17,6 +17,8 @@
     "test": "vitest run",
     "measure:input": "node scripts/measure-input.mjs",
     "measure:wasm": "node scripts/measure-wasm.mjs",
+    "test:private": "node scripts/rooms.mjs && node scripts/private.mjs",
+    "measure:private": "node scripts/private.mjs --full --metrics",
     "test:devices": "node scripts/device-check.mjs",
     "measure:race": "node scripts/measure-race.mjs",
     "measure": "node scripts/measure.mjs",
@@ -28,6 +30,7 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
     "@fontsource/orbitron": "6.0.0",
+    "firebase": "13.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.188.0",

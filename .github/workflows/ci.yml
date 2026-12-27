@@ -24,6 +24,10 @@ jobs:
       - run: npm ci
       - run: npm run browsers -- --with-deps
       - run: npm run verify
+      - name: Check private rooms on loopback
+        run: |
+          export PATH="$JAVA_HOME_25_X64/bin:$PATH"
+          npx --yes firebase-tools@16.0.1 emulators:exec --only auth,database --project demo-nitro-x "npm run test:private"
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

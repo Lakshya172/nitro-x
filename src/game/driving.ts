@@ -125,7 +125,10 @@ export class Fleet {
   readonly cars: Car[] = []
   tick = 0
   disposed = false
-  constructor(starts: readonly (TrackAddress | undefined)[] = [undefined]) {
+  constructor(
+    starts: readonly (TrackAddress | undefined)[] = [undefined],
+    ids?: readonly string[],
+  ) {
     this.world.timestep = dt
     // Upper 16 bits are membership, lower 16 are the mask. Feet touch only
     // the deck (1↔2). Capsules meet walls (4↔8) and other cars (8↔8).
@@ -147,7 +150,7 @@ export class Fleet {
     }
 
     starts.forEach((slot, i) =>
-      this.cars.push(new Car(this.world, i ? 'bot-' + i : 'player', slot)),
+      this.cars.push(new Car(this.world, ids?.[i] ?? (i ? 'bot-' + i : 'player'), slot)),
     )
     // Pay the first narrow-phase and WASM setup cost under the loading overlay.
     // Reset the bodies and pose buffers before exposing the unstarted grid.

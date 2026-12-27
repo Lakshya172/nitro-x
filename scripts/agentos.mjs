@@ -9,6 +9,8 @@ assert.match(cfg.revision, /^[a-f0-9]{40}$/)
 assert.deepEqual(cfg.gates, [1, 2, 3, 5, 7])
 assert.deepEqual(cfg.reserved, [6, 8])
 assert.deepEqual(cfg.reviews, [
+  'Architecture',
+  'Networking',
   'Physics',
   'Game AI',
   'Performance',
@@ -19,6 +21,7 @@ assert.deepEqual(cfg.reviews, [
 ])
 const workflow = read(cfg.workflow),
   reports = read(cfg.reports),
+  mobile = read('docs/phase-4.md'),
   prior = read('docs/phase-3.md')
 assert(read(cfg.entry).includes(cfg.workflow) && workflow.includes(cfg.revision))
 assert(read('.agentos/LICENSE').includes('2026 AgentOS Template Contributors'))
@@ -42,10 +45,11 @@ for (const [prefix, count] of [
   ['G', 18],
   ['A', 12],
   ['M', 20],
+  ['P', 31],
 ])
   for (let n = 1; n <= count; n++) {
     const key = prefix + String(n).padStart(2, '0')
-    const matrix = prefix === 'M' ? reports : prior
+    const matrix = prefix === 'P' ? reports : prefix === 'M' ? mobile : prior
     const rows = matrix.split('\n').filter((line) => line.startsWith('| ' + key + ' '))
     assert.equal(rows.length, 1, key)
     const cells = rows[0]
@@ -65,5 +69,5 @@ for (const file of readdirSync('dist', { recursive: true })) {
     assert(!/agentos|raptors-way|harness_engine|QG-00[1-8]/i.test(read('dist/' + file)), file)
 }
 console.log(
-  'Workflow structure, gate references, 50 scope rows and dist isolation checked. Review the cited evidence separately.',
+  'Workflow structure, gate references, 81 scope rows and dist isolation checked. Review the cited evidence separately.',
 )

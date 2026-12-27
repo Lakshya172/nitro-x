@@ -2,7 +2,7 @@ import { Fleet, type Car } from './driving'
 import { circuit } from './grounds'
 import { Pilot } from './bot'
 import { Progress, signedDistance } from './progress'
-import { tuning, type DriverInput, type SoloSettings } from './contracts'
+import { tuning, type DriverInput, type GridSettings } from './contracts'
 import { clamp } from './controller'
 
 const nitro = tuning.nitro
@@ -19,12 +19,12 @@ export class Racer {
   constructor(
     readonly car: Car,
     readonly index: number,
-    settings: SoloSettings,
+    settings: GridSettings,
     slot: number,
   ) {
-    this.name = names[index]!
+    this.name = settings.mode === 'private' ? settings.drivers[index]!.name : names[index]!
     this.progress = new Progress(circuit.plan.grid[slot]!)
-    if (index) this.pilot = new Pilot(settings.difficulty, index)
+    if (index && settings.mode === 'solo') this.pilot = new Pilot(settings.difficulty, index)
   }
   activate(input: DriverInput) {
     this.boost =
@@ -91,18 +91,23 @@ export class Race {
   results?: readonly Result[]
   botMs = 0
   physicsMs = 0
-  constructor(readonly settings: SoloSettings) {
+  constructor(readonly settings: GridSettings) {
     if (
       ![1, 3, 5, 10].includes(settings.minutes) ||
       ![2, 3, 4].includes(settings.racers) ||
       settings.trackId !== circuit.spec.id ||
-      settings.mode !== 'solo' ||
-      !['Easy', 'Medium', 'Hard'].includes(settings.difficulty)
+      (settings.mode === 'private'
+        ? settings.drivers.length !== settings.racers ||
+          new Set(settings.drivers.map((d) => d.id)).size !== settings.racers
+        : settings.mode !== 'solo' || !['Easy', 'Medium', 'Hard'].includes(settings.difficulty))
     )
       throw Error('Invalid race configuration')
     const slots = [2, 0, 1, 3].slice(0, settings.racers)
     this.duration = settings.minutes * 60 * tuning.stepHz
-    this.fleet = new Fleet(slots.map((i) => circuit.plan.grid[i]!))
+    this.fleet = new Fleet(
+      slots.map((i) => circuit.plan.grid[i]!),
+      settings.mode === 'private' ? settings.drivers.map((d) => d.id) : undefined,
+    )
     this.racers = this.fleet.cars.map((car, i) => new Racer(car, i, settings, slots[i]!))
     this.order = [...this.racers].sort(compare)
     this.inputs = this.racers.map(empty)
@@ -158,7 +163,11 @@ export class Race {
       const command = remote?.get(racer.car.id)
       if (command) Object.assign(input, command)
       else if (racer.pilot) racer.pilot.drive(racer, this.racers, this.fleet.tick, input)
-      else Object.assign(input, player)
+      else if (!i) Object.assign(input, player)
+      else {
+        input.throttle = input.brake = input.steer = 0
+        input.nitro = false
+      }
       racer.activate(input)
       this.boosts[i] = racer.boost
     }

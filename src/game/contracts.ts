@@ -36,3 +36,8 @@ export const tuning = {
     radius: 2.45,
   },
 } as const
+export interface PrivateSettings extends RaceSettings {
+  mode: 'private'
+  drivers: readonly { id: string; name: string; paint: string }[]
+}
+export type GridSettings = SoloSettings | PrivateSettings

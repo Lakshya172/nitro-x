@@ -14,7 +14,7 @@ The showroom renderer builds an original static mesh batched by material, a stud
 | src/game        | Fixed clock, Rapier world, arcade controller, circuit sampling and colliders and race contracts | Collision events, track gates, bot policies, race state and clock, pickups and ranking |
 | src/controls    | Keyboard and simultaneous pointer input                                                         | Configurable rebinding and touch ergonomics                                            |
 | src/audio       | RaceAudio contract                                                                              | Web Audio graph, gesture unlock, engine loop, environment, boost and mute              |
-| src/multiplayer | Room, packet and transport contracts                                                            | Discovery, signaling, host replication, clock sync and recovery                        |
+| src/multiplayer | Directory, signaling, WebRTC, validation, prediction and host synchronization                   | Optional trusted services                                                              |
 | src/ui          | Showroom, Test Drive, pause, recovery, HUD and touch overlay                                    | Menus, lobby, race HUD, results and rematch                                            |
 | src/config      | Profile data, buffer scaling, vehicle and camera parameters                                     | Capability probes and measured adaptation thresholds                                   |
 | public/assets   | Reserved model, texture and audio directories                                                   | Licensed, profiled delivery files named by manifest ID                                 |
@@ -40,9 +40,9 @@ Install Rapier 3D compat to check WebAssembly initialization without extra Vite 
 
 Procedural metres-based geometry and local font files remove runtime asset requests to third parties. The static model trades animation-ready parts for fewer draw calls and is disposable. Phase 1 adds the dynamic rig. Phase 2 uses profile-based detail and sign distance culling. A full asset manifest remains pending. The Vite warning threshold is 600 kB to allow the single lazy renderer chunk. Manifest traversal enforces 250 KiB gzip for the shell and showroom together and 1,750 KiB for additional driving code. This preserves the original startup gate and exposes the embedded WASM cost.
 
-### ADR 005 · Online hosting (planned)
+### ADR 005 · Online hosting (local implementation)
 
-Reserve Firebase Realtime Database for discovery and signaling, and WebRTC DataChannels for gameplay. This avoids operating a permanent game server initially. Host trust, relay availability and quotas remain open constraints. See [network design](networking.md). No Firebase SDK, TURN allocation, accounts or billing are configured.
+Reserve Firebase Realtime Database for discovery and signaling, and WebRTC DataChannels for gameplay. This avoids operating a permanent game server initially. Host trust, relay availability and quotas remain open constraints. See [network design](networking.md). The client SDK loads with Private Race. Live resources remain unconfigured.
 
 ### ADR 006 · Independent drive session (accepted)
 
@@ -104,7 +104,7 @@ The loading state ends at the first frame. A camera lift and lateral offset ease
 
 Invalid samples cannot replace the last accepted point. Recovery uses the latest legal gate or grid and tries clear lateral offsets. It cannot award distance. Ranking uses signed validated metres, equivalent to completed laps × circuit length plus current lap progress after the start. Entry index breaks ties. Results copy and freeze the final sorted rows. Before the stripe the displayed lap distance is clamped to zero.
 
-Only local code supplies inputs today. The optional stable-ID command map is an internal simulation seam. Any future network adapter must authenticate seat membership, validate tick order, finite ranges and command rate, and reject client positions, rankings, charge, collections and timers as authority. A host must simulate the same rules, arbitrate pickup contests and send validated snapshots. See the [online proposal](networking.md). Solo pause cannot freeze a future shared clock.
+Private sessions now bind one validated command stream to each frozen roster index. Solo passes its own local controls and uses pilots. [Network rules](networking.md) define the authoritative clock and failure policy.
 
 ### ADR 013 · Deterministic pilots and charge (accepted)
 
@@ -147,3 +147,15 @@ Every native callback samples input and advances the bounded 60 Hz clock before 
 Create one set of number plate, halo and shadow maps per drive. Every rig references those maps. Materials that change independently, including braking lights and paint, stay per car. Dispose unique textures on exit. Single-pass additive rail strips avoid transparent double-sided redraw. Disable unused burst and dust buffer writes. Retain the sign texture budget, instanced tokens and skyline, tiered asphalt samples, analytic lighting and distance proxies. Resize backing stores only on actual dimension changes. No new post-processing, audio, network or scoring work.
 
 The [WASM experiment](../scripts/measure-wasm.mjs) proves the standalone binary is byte-identical to the base64 payload at this pinned revision. Its loader substitution depends on generated private code. The shipping path keeps the supported lazy public init, one promise per page and current subpath caching until a supported alternative passes full replay and Pages checks. See [measurements](performance.md).
+
+### ADR 018 · Static multiplayer client
+
+Use the [directory and signaling interfaces](../src/multiplayer/contracts.ts) with anonymous in-memory Firebase Auth and RTDB. Server rules arbitrate room creation and seat claims. Each guest establishes two DataChannels to the host. Neither Firebase nor a Node process serves simulation frames. Credentials, relays and public matchmaking are outside this change.
+
+### ADR 019 · One authority per room
+
+[Session](../src/multiplayer/session.ts) binds a locked roster to [Round](../src/multiplayer/round.ts) after engine load. A 60 Hz accumulator advances independently of drawing. The host runs the existing Race with pilot creation disabled. Each guest owns a [presentation replica](../src/multiplayer/replica.ts) with only one local prediction body. Remote poses are interpolated. Both render through the same narrow RaceDisplay interface. Input reset, pause and presentation changes never suspend the online host clock. A lost host ends the race.
+
+### ADR 020 · Recovery and evidence
+
+Replace a broken peer connection while retaining the room epoch, seat UID and command sequence. A complete snapshot repairs a missing interval. Bound queues, retry time and replay history. Use separate browser processes, security-rule integration tests and a deterministic impaired link to distinguish rendering, network and availability failures. See [measurements](performance.md) and [protocol](networking.md).

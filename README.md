@@ -4,6 +4,14 @@ Race the APEX GT through **Neon City · Circuit 01**, a 2.06 km banked street ci
 
 ![Four cars waiting for the start](docs/screenshots/race-grid.jpg)
 
+## Private Race
+
+Choose **Private Race** and enter a nickname. Create a room and send its code privately. Friends choose **Join by code** from other browsers. Pick finishes and mark Ready. The host selects a duration and starts after all 2–4 drivers connect. Keep the host tab in the foreground. Opening the driving menu releases your controls while everyone keeps racing. A permanent disconnect ends the session. Create a new room to race again.
+
+The local version needs Node 26, Java 25 and two terminals. Run `npm ci`, then keep `npx --yes firebase-tools@16.0.1 emulators:start --only auth,database --project demo-nitro-x` running alongside `npm run dev`. Visit the loopback /nitro-x/ URL in two independent browsers. Without configured Firebase, Pages keeps online entry disabled. Solo and practice remain available independently.
+
+[Local setup, security and network limits](docs/networking.md) · [Private race evidence](docs/phase-5.md) · [Lobby](docs/screenshots/p5-ready.jpg) · [Race](docs/screenshots/p5-race.jpg)
+
 ## Solo Race
 
 1. Pick 1, 3, 5 or 10 minutes, 2–4 total racers, and Easy, Medium or Hard opponents. Choose your paint and graphics quality.
