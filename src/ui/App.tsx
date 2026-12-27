@@ -6,6 +6,7 @@ import type { mountShowroom, Status } from '../engine/showroom'
 import { preferences, type Preference } from '../config/quality'
 import { finishes, useDisplay } from './store'
 
+const Private = lazy(() => import('./Private'))
 const Setup = lazy(() => import('./Setup'))
 const icons = {
   settings: (
@@ -105,7 +106,13 @@ function Settings({ close, reset }: { close: () => void; reset: () => void }) {
 }
 
 export function App() {
-  const [driving, setDriving] = useState<SoloSettings | boolean>(false)
+  const [driving, setDriving] = useState<SoloSettings | boolean | 'private'>(false)
+  if (driving === 'private')
+    return (
+      <Suspense fallback={<div className="cover">Loading private rooms…</div>}>
+        <Private exit={() => setDriving(false)} />
+      </Suspense>
+    )
   return driving ? (
     <Drive
       settings={typeof driving === 'object' ? driving : undefined}
@@ -115,7 +122,7 @@ export function App() {
     <Showroom enter={setDriving} />
   )
 }
-function Showroom({ enter }: { enter: (mode: true | SoloSettings) => void }) {
+function Showroom({ enter }: { enter: (mode: true | SoloSettings | 'private') => void }) {
   const [setup, configure] = useState(false)
   const resetCamera = useRef<(() => void) | undefined>(undefined)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -215,6 +222,9 @@ function Showroom({ enter }: { enter: (mode: true | SoloSettings) => void }) {
               <div className="modes">
                 <button onClick={() => configure(true)} className="start">
                   Solo Race
+                </button>
+                <button className="start practice multiplayer" onClick={() => enter('private')}>
+                  Private Race
                 </button>
                 <button onClick={() => enter(true)} className="start practice">
                   Test Drive{' '}

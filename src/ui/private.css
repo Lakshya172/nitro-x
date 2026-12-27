@@ -1,0 +1,327 @@
+.private {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom))
+    max(12px, var(--safe-left));
+  background:
+    radial-gradient(ellipse at 22% 10%, #36482b, transparent 58%),
+    linear-gradient(115deg, #151919, #111626);
+}
+.private section {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  border: 1px solid #ffffff30;
+  background: #0b0e12;
+  width: min(960px, 100%);
+  box-shadow: 0 28px 96px #0009;
+}
+.private .venue,
+.private .room,
+.private form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: center;
+}
+.private .venue,
+.private .room {
+  padding: clamp(18px, 3.3vw, 44px);
+}
+.private .venue {
+  justify-content: space-between;
+  background:
+    repeating-linear-gradient(115deg, #ffffff04 0px 1px, transparent 1px 21px),
+    linear-gradient(150deg, #29382d, #171e24 50%, #24263e);
+}
+.private .logo {
+  font-size: 17px;
+  gap: 0;
+}
+.private .logo img {
+  width: 34px;
+  margin-right: 10px;
+}
+.private h1 {
+  font-size: clamp(22px, 3.4vw, 40px);
+  text-transform: uppercase;
+  transform: skew(-10deg);
+  margin-top: 8px;
+}
+.private h2 {
+  font-size: 22px;
+}
+.private .venue svg {
+  width: 100%;
+  height: clamp(120px, 24vh, 246px);
+  fill: none;
+  filter: drop-shadow(0 0 7px #afff2955);
+  transform: rotate(-10deg);
+}
+.private small,
+.private label {
+  display: block;
+  font: 700 11px/1.35 Arial;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #b4c1c0;
+}
+.private label input,
+.private button {
+  border: 1px solid #ffffff26;
+  background: #161c20;
+  padding: 10px 13px;
+  color: white;
+  min-height: 44px;
+  font: 700 14px Arial;
+  justify-content: center;
+}
+.private button:hover:not(:disabled),
+.private button[aria-pressed='true'] {
+  border-color: var(--volt);
+  color: var(--volt);
+}
+.private .row,
+.private .invite,
+.private .tabs,
+.private .durations,
+.private .paints,
+.seats > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.private .invite b {
+  display: block;
+  user-select: text;
+  letter-spacing: 0.09em;
+  font: 900 clamp(18px, 2.3vw, 30px) var(--display);
+  color: var(--volt);
+}
+.private input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px !important;
+}
+.private .tabs button,
+.private .primary,
+.private .durations button {
+  flex: 1;
+}
+.private .primary {
+  background: var(--volt);
+  font: 900 14px var(--display);
+  text-transform: uppercase;
+  color: #0a0d10;
+  min-height: 50px;
+}
+.private .primary:hover:not(:disabled),
+.private .primary[aria-pressed='true'] {
+  background: #fff;
+  color: #080911;
+}
+.private .primary:disabled {
+  background: #272d32;
+  color: #929da7;
+}
+.private .back {
+  align-self: center;
+  background: none;
+  color: #c9d0d5;
+  border: 0;
+}
+.private .paints {
+  justify-content: flex-start;
+  gap: 3px;
+}
+.private .paints button {
+  padding: 6px;
+  border-color: transparent;
+  background: none;
+  min-width: 40px;
+}
+.private .paints i {
+  display: block;
+  width: 25px;
+  height: 25px;
+  transform: skew(-11deg);
+  box-shadow:
+    inset 0 2px #fff5,
+    inset 0 -3px #0004;
+}
+.private .paints small {
+  margin-left: 8px;
+}
+.private p {
+  line-height: 1.55;
+  color: #bdc4ce;
+  margin: 0;
+  font-size: 15px;
+}
+.private [role='alert'] {
+  color: #ffae83;
+}
+.seats > div {
+  min-height: 54px;
+  border-bottom: 1px solid #fff2;
+  justify-content: flex-start;
+}
+.seats i {
+  width: 6px;
+  height: 31px;
+  transform: skew(-10deg);
+}
+.seats span {
+  margin-left: auto;
+  font: bold 12px Arial;
+  color: #aab3ba;
+  white-space: nowrap;
+}
+.seats .lit,
+.private strong {
+  color: var(--volt);
+}
+.seats small {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.network {
+  position: absolute;
+  top: calc(max(4vh, var(--safe-top)) + 78px);
+  left: max(var(--edge), var(--safe-left));
+  display: grid;
+  gap: 2px;
+  text-shadow: 1px 1px 4px black;
+  font: bold 13px/1.45 Arial;
+  pointer-events: none;
+}
+.network > * {
+  width: fit-content;
+  padding: 1px 8px;
+  background: #071018b8;
+}
+.network strong,
+.network .mine {
+  color: var(--volt);
+}
+.network[data-connected='false'] strong {
+  color: #ffbc77;
+}
+@media (max-width: 840px) {
+  .private section {
+    grid-template-columns: 38% 62%;
+  }
+  .private .durations button {
+    padding: 6px;
+  }
+  .private .invite {
+    flex-wrap: wrap;
+  }
+  .private .durations {
+    gap: 4px;
+  }
+}
+@media (max-height: 590px) {
+  .private .venue,
+  .private .room,
+  .private form {
+    gap: 7px;
+  }
+  .private .venue,
+  .private .room {
+    padding: 10px 16px;
+  }
+  .private .venue svg {
+    height: 94px;
+  }
+  .seats > div {
+    min-height: 37px;
+    font-size: 13px;
+  }
+  .private button,
+  .private .primary,
+  .private .back {
+    min-height: 36px;
+    padding: 6px;
+  }
+  .private .back {
+    min-height: 28px;
+  }
+  .private h2 {
+    font-size: 16px;
+  }
+  .private .paints i {
+    height: 19px;
+  }
+  .private .room {
+    gap: 4px;
+  }
+  .private .durations small {
+    display: none;
+  }
+}
+@media (max-width: 630px) and (orientation: portrait) {
+  .private section {
+    grid-template-columns: 100%;
+  }
+  .private .venue svg,
+  .private .logo {
+    display: none;
+  }
+  .private .venue,
+  .private .room {
+    padding: 16px;
+    gap: 10px;
+  }
+  .private .durations small {
+    display: none;
+  }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  .network {
+    top: var(--top, 14px);
+    left: calc(var(--inset-l, var(--edge)) + 110px);
+    font-size: 10px;
+    gap: 1px;
+  }
+  .network > * {
+    padding: 0 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 620px) {
+  .network {
+    left: var(--inset-l);
+    top: calc(var(--top) + 108px);
+  }
+}
+@media (max-height: 420px) {
+  .private {
+    padding-block: max(4px, var(--safe-top)) max(4px, var(--safe-bottom));
+  }
+  .private .venue svg {
+    height: 74px;
+  }
+  .private .venue,
+  .private .room {
+    padding-block: 6px;
+  }
+  .private .venue {
+    gap: 4px;
+  }
+  .private .room .back {
+    padding-block: 3px;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .network {
+    left: calc(var(--inset-l) + 88px);
+  }
+  .network > * {
+    max-width: 17vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

@@ -1,4 +1,5 @@
-import type { SoloSettings } from '../game/contracts'
+import type { Session } from '../multiplayer/session'
+import type { GridSettings } from '../game/contracts'
 import type { Result } from '../game/race'
 import './race.css'
 import { useEffect, useRef, useState } from 'react'
@@ -47,7 +48,15 @@ function Controls({ race }: { race: boolean }) {
   )
 }
 
-export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSettings }) {
+export function Drive({
+  exit,
+  settings,
+  online,
+}: {
+  exit: () => void
+  settings?: GridSettings
+  online?: Session
+}) {
   const [attempt, retry] = useState(0)
   const [rows, finish] = useState<readonly Result[]>()
   const root = useRef<HTMLElement>(null)
@@ -58,7 +67,11 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
   const [paused, pause] = useState(false)
   useEffect(() => {
     let active = true
-    document.title = settings ? 'NITRO-X • Solo Race' : 'NITRO-X • Test Drive'
+    document.title = online
+      ? 'NITRO-X • Private Race'
+      : settings
+        ? 'NITRO-X • Solo Race'
+        : 'NITRO-X • Test Drive'
     void import('../engine/drive')
       .then(async (engine) => {
         if (!active) return
@@ -80,6 +93,7 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
             pause,
             settings,
             finish,
+            online,
           )
       })
       .catch((error) => {
@@ -92,13 +106,17 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
       session.current?.dispose()
       session.current = undefined
     }
-  }, [settings, attempt])
+  }, [settings, attempt, online])
   return (
     <main className={settings ? 'drive solo' : 'drive'} ref={root}>
       <canvas
         key={attempt}
         aria-label={
-          settings ? 'Solo Race on Neon City Circuit 01' : 'Test drive on Neon City Circuit 01'
+          online
+            ? 'Private Race on Neon City Circuit 01'
+            : settings
+              ? 'Solo Race on Neon City Circuit 01'
+              : 'Test drive on Neon City Circuit 01'
         }
       />
       <div className="telemetry" hidden={status !== 'ready' || paused || !!rows}>
@@ -121,6 +139,20 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
               <i />
             </div>
           </>
+        )}
+        {online && (
+          <aside className="network" data-connected={online.connected}>
+            <strong>
+              {online.connected
+                ? (online.host ? 'Host' : 'Guest') + ' · ' + online.latency + ' ms'
+                : 'Reconnecting…'}
+            </strong>
+            {online.round?.display.order.map((r, i) => (
+              <span key={r.car.id} className={r.car.id === online.room.seat ? 'mine' : ''}>
+                {i + 1} {r.name}
+              </span>
+            ))}
+          </aside>
         )}
         <header>
           <div className="location">
@@ -185,17 +217,18 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
         <div className="tip">{settings ? 'Rotate for landscape' : 'Rotate for a wider view'}</div>
         {import.meta.env.DEV && <output data-debug="" />}
       </div>
-      {status === 'ready' && paused && (
+      {status === 'ready' && paused && !rows && (
         <div className="pause" role="dialog" aria-modal="true" aria-label="Paused">
           <div>
             <small>Neon City / 01</small>
-            <h1>Paused</h1>
+            <h1>{online ? 'Race menu' : 'Paused'}</h1>
+            {online && <p>The online race continues while this menu is open.</p>}
             <button className="reset" autoFocus onClick={() => session.current?.pause(false)}>
               Resume
             </button>
             <button
               onClick={() => {
-                if (settings) {
+                if (settings && !online) {
                   session.current?.restart()
                   return
                 }
@@ -203,7 +236,7 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
                 session.current?.pause(false)
               }}
             >
-              {settings ? 'Restart race' : 'Reset vehicle'}
+              {settings && !online ? 'Restart race' : 'Reset vehicle'}
             </button>
             <label className="quality">
               Graphics quality
@@ -231,7 +264,7 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
           <div>
             <small>
               Neon City 01 &nbsp; / &nbsp; {settings.minutes} min &nbsp; / &nbsp;{' '}
-              {settings.difficulty}
+              {settings.mode === 'solo' ? settings.difficulty : 'Private Race'}
             </small>
             <h1>
               Race <em>results</em>
@@ -247,7 +280,10 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id} className={row.id === 'player' ? 'player' : ''}>
+                  <tr
+                    key={row.id}
+                    className={row.id === (online?.room.seat ?? 'player') ? 'player' : ''}
+                  >
                     <td>{row.rank}</td>
                     <td>{row.name}</td>
                     <td>{row.laps}</td>
@@ -258,9 +294,11 @@ export function Drive({ exit, settings }: { exit: () => void; settings?: SoloSet
             </table>
             <div className="again">
               <button onClick={exit}>Main menu</button>
-              <button className="reset" autoFocus onClick={() => session.current?.restart()}>
-                Rematch
-              </button>
+              {!online && (
+                <button className="reset" autoFocus onClick={() => session.current?.restart()}>
+                  Rematch
+                </button>
+              )}
             </div>
           </div>
         </div>

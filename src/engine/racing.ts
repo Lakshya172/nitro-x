@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from './circuit'
-import type { Race } from '../game/race'
+import type { RaceDisplay } from '../multiplayer/replica'
 import { createRig } from './rig'
 import { profiles, type Quality } from '../config/quality'
 import { circuit } from '../game/grounds'
@@ -110,7 +110,7 @@ function tokens(scene: T.Scene, light: T.SpriteMaterial) {
     return sprite
   })
   const pose = new T.Object3D()
-  return (race: Race, t: number) => {
+  return (race: RaceDisplay, t: number) => {
     let n = 0
     for (let i = 0; i < count; i++) {
       const item = race.pickups[i]!,
@@ -136,17 +136,21 @@ function tokens(scene: T.Scene, light: T.SpriteMaterial) {
 export function raceView(
   scene: T.Scene,
   rig: ReturnType<typeof createRig>,
-  race: Race,
+  race: RaceDisplay,
   reduced: boolean,
   root: HTMLElement,
   paint: string,
+  paints?: string[],
 ) {
   const colors = ['#ff501b', '#308aff', '#e6e9eb', '#ce40ff'].filter((c) => c !== paint)
   const glow = energy(),
     aura = energy(),
     items = tokens(scene, aura)
   aura.opacity = 0.42
-  const entries = race.racers.map((_, i) => {
+  const indices = race.racers
+    .map((_, i) => i)
+    .sort((a, b) => Number(race.racers[b] === race.player) - Number(race.racers[a] === race.player))
+  const entries = indices.map((_, i) => {
     const model = i ? createRig(colors[i - 1]!, true, rig.maps) : rig
     if (i) scene.add(model.root, model.dust)
     const marker = root.querySelector<HTMLElement>('[data-rival="' + i + '"]')
@@ -180,7 +184,7 @@ export function raceView(
       for (const entry of entries) entry.model.clear()
     },
     update(
-      r: Race,
+      r: RaceDisplay,
       alpha: number,
       elapsed: number,
       camera: T.PerspectiveCamera,
@@ -190,7 +194,7 @@ export function raceView(
       const t = reduced ? 0 : (r.tick + alpha) / 60
       items(r, t)
       for (let i = 0; i < entries.length; i++) {
-        const racer = r.racers[i]!,
+        const racer = r.racers[indices[i]!]!,
           { model, marker, jet } = entries[i]!
         if (i) {
           const p = racer.car.current
@@ -229,11 +233,13 @@ export function raceView(
       write(lap, String(player.progress.laps + 1))
       write(
         countdown,
-        r.tick < r.countdown
-          ? String(Math.ceil((r.countdown - r.tick) / 60))
-          : r.fleet.tick < 48
-            ? 'GO!'
-            : '',
+        paints && !r.tick
+          ? 'SYNC'
+          : r.tick < r.countdown
+            ? String(Math.ceil((r.countdown - r.tick) / 60))
+            : r.fleet.tick < 48
+              ? 'GO!'
+              : '',
       )
       const amount = Math.round(player.charge * 100)
       if (oldCharge !== amount) {

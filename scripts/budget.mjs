@@ -26,3 +26,7 @@ function check(label, set, maxKiB) {
 }
 check('Showroom', showroom, 250)
 check('Extra Test Drive', drive, 1750)
+const privateRace = dependencies('src/ui/Private.tsx')
+for (const key of showroom) privateRace.delete(key)
+if (showroom.has('src/ui/Private.tsx')) throw Error('Private rooms must load on demand')
+check('Private lobby', privateRace, 115)

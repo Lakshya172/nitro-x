@@ -1,8 +1,16 @@
 # Checkpoint and handoff
 
-## Phase 4 · Mobile optimization
+## Phase 5 · Private multiplayer
 
-The active branch `feat/phase-4-mobile-optimization` starts at [PR #4](https://github.com/Lakshya172/nitro-x/pull/4) merge `7903ca2a3b14d0c2ee6231e21e089e322a8c6a3e`. [PR #5](https://github.com/Lakshya172/nitro-x/pull/5) holds the review. Consult [its commits](https://github.com/Lakshya172/nitro-x/pull/5/commits) and [current checks](https://github.com/Lakshya172/nitro-x/pull/5/checks). No merge, deployment or Phase 5 work is authorized.
+Branch `feat/phase-5-private-multiplayer` starts at [PR #5](https://github.com/Lakshya172/nitro-x/pull/5) merge `3784472263634ae62314c8cdf83ef7e9064e2a0c`. [PR #6](https://github.com/Lakshya172/nitro-x/pull/6) is for owner review. Check [CI](https://github.com/Lakshya172/nitro-x/pull/6/checks), [the 31-section matrix](phase-5.md), [measurements](performance.md) and [network setup](networking.md). AgentOS checks 81 cumulative scope rows.
+
+Reproduce with the two terminals in the README. Use different browser sessions. Join a room, ready everyone and start. Move each car, open either menu, observe the continuing clock, interrupt a guest and verify the same standings at expiry. Use a fresh code for another race. The host must stay active.
+
+Risks include host trust and suspension, interrupted countdown, temporary prediction error near contact, direct ICE failure, anonymous abuse, and abandoned records without scheduled collection. Live Firebase configuration, internet and physical-device testing need owner resources. WebKit on Windows lacks WebRTC in this test build. No migration, public queue, deployment or Phase 6 work. For rollback open a reviewed revert of the Phase 5 merge and recheck offline modes. No live data migration was applied.
+
+## Historical Phase 4 · Mobile optimization
+
+The previous branch `feat/phase-4-mobile-optimization` starts at [PR #4](https://github.com/Lakshya172/nitro-x/pull/4) merge `7903ca2a3b14d0c2ee6231e21e089e322a8c6a3e`. [PR #5](https://github.com/Lakshya172/nitro-x/pull/5) holds the review. Consult [its commits](https://github.com/Lakshya172/nitro-x/pull/5/commits) and [current checks](https://github.com/Lakshya172/nitro-x/pull/5/checks). This checkpoint predates the Phase 5 authorization.
 
 Read [the entry point](../AGENTS.md), [review process](../AGENTOS.md), [scope and device evidence](phase-4.md), [measurements](phase-4-performance.md) and [current gate](roadmap.md). The development validator checks the earlier 30 sections and the 20 current sections. No runtime or workflow permissions were added.
 

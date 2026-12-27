@@ -22,3 +22,9 @@ The development workflow adapts [Raptors Way v1.0.0](https://github.com/Rexy-509
 For each new asset record the author, source URL or creation method, version, retrieval date, terms, proof of rights, required credits, modifications and shipped path. Reject unclear rights. Keep originals and conversion instructions identifiable. Inspect models for external URIs, texture limits and material counts before inclusion.
 
 Phase 4 screenshots in `docs/screenshots/p4-*.jpg` were captured from the project's own production preview in Chrome on 26 December 2026. Mobile screenshots use emulation. The new controls use existing SVGs and project-authored CSS. Rig texture sharing reuses original procedural artwork. The independent loader experiment uses the installed Rapier distribution locally and adds no shipped vendor code or assets.
+
+## Phase 5
+
+The lobby reuses the project mark, Orbitron and circuit samples. The fourteen p5 JPEGs in docs/screenshots are production preview captures with fictional nicknames and transient emulator codes. No external models, music or visual assets were added.
+
+Firebase JS SDK 13.5.1 and its browser modules for App, Auth and Realtime Database are Apache-2.0. The [distribution notices](../public/THIRD-PARTY-NOTICES.txt) reference the included Apache text and include idb and tslib notices. The local emulator CLI and JVM stay outside the client and repository.

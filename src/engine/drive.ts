@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { DriverControls } from '../controls/driver'
 import { Race, type Result } from '../game/race'
-import type { SoloSettings } from '../game/contracts'
+import type { Session } from '../multiplayer/session'
+import type { GridSettings } from '../game/contracts'
 import { raceView } from './racing'
 import { Driving } from '../game/driving'
 import { TickClock } from '../game/clock'
@@ -18,8 +19,9 @@ export function mountDrive(
   options: DisplayOptions,
   report: (s: Status) => void,
   onPause: (paused: boolean) => void,
-  settings?: SoloSettings,
+  settings?: GridSettings,
   finish?: (rows: readonly Result[] | undefined) => void,
+  online?: Session,
 ) {
   const canvas = root.querySelector('canvas')!
   const quality = new Adaptive(options.quality, matchMedia('(pointer:coarse)').matches)
@@ -34,7 +36,11 @@ export function mountDrive(
   const grounds = createGrounds(scene, quality.base)
   performance.clearMeasures('grounds')
   performance.measure('grounds', { start: init })
-  const rig = createRig(options.color)
+  const rig = createRig(
+    settings?.mode === 'private'
+      ? settings.drivers.find((d) => d.id === online?.room.seat)!.paint
+      : options.color,
+  )
   scene.add(rig.root, rig.dust)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const chase = new Chase(roadQuery(circuit), reduced)
@@ -54,10 +60,25 @@ export function mountDrive(
       .map((f, i) => (i ? 'L' : 'M') + mapX(f.z).toFixed(2) + ' ' + mapY(f.x).toFixed(2))
       .join('') + 'Z',
   )
-  let race = settings ? new Race(settings) : undefined
-  const drive = race ? undefined : new Driving()
-  let sim = race?.player.car ?? drive!
-  const view = race ? raceView(scene, rig, race, reduced, root, options.color) : undefined
+  const shared = online?.attach()
+  let delivered = false
+  let race = settings?.mode === 'solo' ? new Race(settings) : undefined
+  const initial = shared?.display ?? race
+  const drive = initial ? undefined : new Driving()
+  let sim = initial?.player.car ?? drive!
+  const view = initial
+    ? raceView(
+        scene,
+        rig,
+        initial,
+        reduced,
+        root,
+        options.color,
+        settings?.mode === 'private'
+          ? settings.drivers.filter((d) => d.id !== online!.room.seat).map((d) => d.paint)
+          : undefined,
+      )
+    : undefined
   applyQuality()
   let released = 0,
     botTime = 0,
@@ -112,11 +133,18 @@ export function mountDrive(
     if (!disposed && !frame && !lost && !document.hidden) frame = requestAnimationFrame(draw)
   }
   function pause(value: boolean) {
-    if (disposed || !ready || race?.results || (!value && (lost || document.hidden))) return
+    if (
+      disposed ||
+      !ready ||
+      (shared?.display ?? race)?.results ||
+      (!value && (lost || document.hidden))
+    )
+      return
     paused = value
     race?.pause(value)
     controls.reset()
-    if (paused) clock.pause()
+    shared?.release()
+    if (paused && !shared) clock.pause()
     else {
       Object.assign(sim.previous, sim.current)
       clock.resume()
@@ -141,6 +169,10 @@ export function mountDrive(
     pause(false)
   }
   function reset() {
+    if (online) {
+      online.reset()
+      return
+    }
     if (race && race.phase !== 'racing') return
     controls.reset()
     elapsed = 0
@@ -157,6 +189,7 @@ export function mountDrive(
     invalidate()
   }
   function step() {
+    if (shared) return
     if (race) {
       if (race.results) return
       race.step(input)
@@ -210,8 +243,8 @@ export function mountDrive(
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
-      tick: race?.fleet.tick ?? drive?.tick,
-      cars: race?.racers.length ?? 1,
+      tick: (shared?.display ?? race)?.fleet.tick ?? drive?.tick,
+      cars: (shared?.display ?? race)?.racers.length ?? 1,
       boosted: peakBoost,
       botMs: race ? (race.botMs - botTime) / Math.max(1, steps) : 0,
       worldMs: race
@@ -240,35 +273,49 @@ export function mountDrive(
   function draw(now: number) {
     frame = 0
     if (disposed || lost || document.hidden) return
-    if (!paused && !race?.results && quality.observe(now)) {
+    if ((!paused || shared) && !(shared?.display ?? race)?.results && quality.observe(now)) {
       applyQuality()
       resize()
     }
     controls.sample(input)
+    const display = shared?.display ?? race
+    if (shared && !paused) Object.assign(shared.input, input)
+    if (shared?.display.results && !delivered) {
+      delivered = true
+      onPause(false)
+      controls.reset()
+      finish?.(shared.display.results)
+    }
     const begin = performance.now()
     clock.advance(now, step)
     physics += performance.now() - begin
     // Limit presentation only. Input and physics still run on every native callback.
     elapsed += clock.elapsed
-    if (!paused && !race?.results && !snap && !quality.present(now)) {
+    if (
+      (!paused || shared) &&
+      !(shared?.display ?? race)?.results &&
+      !snap &&
+      !quality.present(now)
+    ) {
       invalidate()
       return
     }
-    if (!paused || snap) {
-      if (race && race.player.recoveries !== recoveries) {
-        recoveries = race.player.recoveries
+    if (!paused || snap || shared) {
+      if (display && display.player.recoveries !== recoveries) {
+        recoveries = display.player.recoveries
         snap = true
         rig.clear()
         chase.reset()
       }
       const p = sim.current
-      const ratio = launchBlend(sim.previous.speed, p.speed, clock.alpha)
+      const alpha = shared?.clock.alpha ?? clock.alpha
+      const ratio = launchBlend(sim.previous.speed, p.speed, alpha)
       rig.update(sim.previous, p, ratio, elapsed)
       const speed = T.MathUtils.lerp(sim.previous.speed, p.speed, ratio)
       const steering = T.MathUtils.lerp(sim.previous.steer, p.steer, ratio)
       grounds.update(rig.root.position.x, rig.root.position.z, rig.surface.distance)
       chase.follow(rig.target, rig.root.rotation.y, speed, Math.tanh(steering * 9), elapsed, snap)
-      if (race) view?.update(race, clock.alpha, elapsed, chase.camera, mapX, mapY)
+      if (display) view?.update(display, alpha, elapsed, chase.camera, mapX, mapY)
       snap = false
       hud()
     }
@@ -285,9 +332,10 @@ export function mountDrive(
     render += performance.now() - before
     if (!ready) {
       ready = true
+      online?.prepared()
       report('ready')
     }
-    if (!paused && !race?.results) {
+    if ((!paused || shared) && !(shared?.display ?? race)?.results) {
       diagnostics(now)
       invalidate()
     }
@@ -305,7 +353,7 @@ export function mountDrive(
     )
   controls.bind(
     root,
-    () => paused || !ready || !!race?.results,
+    () => paused || !ready || !!(shared?.display ?? race)?.results,
     () => pause(!paused),
     reset,
   )

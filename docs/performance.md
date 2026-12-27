@@ -1,5 +1,49 @@
 # Performance budgets
 
+## Phase 5 · Private racing
+
+Windows 11, integrated AMD Radeon 860M, ANGLE D3D11, headless Chrome 159.0.8154.113, DPR 1. Four independent browser processes on this laptop used real WebRTC with loopback emulators. No relay or physical mobile connection was measured. [Reproduction commands](networking.md#local-reproduction). All numbers below are observations from individual runs. The Phase 4 comparison below used a different viewport and bot workload.
+
+### Production preview
+
+`node scripts/private.mjs --full` rejected a fifth join and completed one minute after GO. All four clients showed Rio, Echo, Blaze and Atlas in that order. The script opened both desktop menus, closed the guest peer connection, drove using two simultaneous touch inputs on each phone profile and verified all peer connections closed on return. Frame interval percentiles are individual browser callback deltas during driving. FPS and renderer CPU submission are averages over one-second engine windows after three warmup samples. CDP TaskDuration covers main-thread tasks including UI and script work between early driving and results. Heap is an uncollected JS sample in decimal MB. Geometries reflect first and last sampled views, including newly visible road sectors.
+
+| Driver             | Size / profile    |   FPS | p50 / p95 / p99 ms | Submit ms | Task s | JS MB start → end | Geometries |
+| ------------------ | ----------------- | ----: | ------------------ | --------: | -----: | ----------------- | ---------- |
+| Atlas, host        | 1280×720 High     | 60.00 | 16.7 / 16.8 / 16.8 |      1.78 |  13.47 | 54.17 → 44.28     | 205 → 224  |
+| Blaze, interrupted | 960×540 High      | 59.93 | 16.7 / 16.8 / 16.8 |      1.70 |  12.98 | 51.40 → 40.06     | 157 → 198  |
+| Rio                | 844×390 Automatic | 59.84 | 16.7 / 16.8 / 16.8 |      1.70 |  13.94 | 50.18 → 40.25     | 124 → 189  |
+| Echo               | 844×390 Automatic | 59.82 | 16.7 / 16.8 / 16.8 |      2.07 |  14.67 | 54.05 → 61.39     | 184 → 216  |
+
+The free-drive check (`npm run measure`, 1360×800) recorded 60.00 FPS, 16.8 ms p95 and 16.9 ms p99 over 35 seconds. All five returns freed the world, geometries and textures. Other local checks ran concurrently during this free-drive measurement. Hosting plus rendering stayed near the refresh ceiling in the measured race. The extra JS heap on Echo (+7.34 MB) and increasing visible resource counts deserve a longer multiplayer soak. A single race cannot establish a memory plateau.
+
+A repeat for the results screenshot ran alongside the full regression suite on the same GPU. Host FPS fell to 56.74 with 17.0 ms p95, 49.8 ms p99 and 4.04 ms mean submission. Guest rates ranged from 56.03 to 57.31. All four browsers still finished in agreement. The screenshot uses that second run with animations disabled at capture. Avoid concurrent WebGL test loads for frame comparisons.
+
+### Network instrumentation
+
+`npm run measure:private` runs a separate development build to expose counters without shipping diagnostic events in production. In this run host FPS was 59.97. Host simulation totaled 2404.7 ms over 3780 ticks including countdown (0.636 ms/tick). Input packet dispatch and validation took 15.8 ms across 5640 packets (0.0028 ms/packet). Serialization took 35.3 ms over 1260 snapshots (0.028 ms/frame). Each four-car snapshot was 348 bytes. Guest dispatch including reconciliation took 124.1/1241, 146.1/1260 and 130.6/1260 ms/packet totals (means 0.100, 0.116 and 0.104 ms). Interpolation delay is configured at five ticks (83.3 ms) behind the advancing received timeline, plus transit and rendering delay. No end-to-end input-to-photon measurement is implied.
+
+| Guest | Host sent / received bytes | Last negotiation ms at host | Guest peak buffered bytes | Mean / max pre-correction m |
+| ----- | -------------------------- | --------------------------: | ------------------------: | --------------------------- |
+| Blaze | 443254 / 69051             |                         942 |                        57 | 0.030 / 11.66               |
+| Rio   | 449662 / 69792             |                        1842 |                        58 | 0.410 / 1.72                |
+| Echo  | 449737 / 69746             |                        1366 |                        69 | 0.429 / 1.68                |
+
+Totals include control through the last sample, with roughly 7 kB/s of outbound snapshot payload per guest at 20 Hz. They exclude SCTP, encryption, ICE and database overhead. The first link was renegotiated. Host peak bufferedAmount sampled before sends was 348 bytes. Final RTT samples were 3–4 ms. No application backpressure drops were counted. Reconnection can require a visible correction. The two unaffected guests stayed below the four-metre snap threshold.
+
+### Deterministic impairment
+
+The [unit fixture](../tests/unit/private.test.ts) routes a guest through queued packets into a four-car host world. Each seventh transmission can gain six ticks of jitter. Every thirteenth unreliable message drops. The script compares simultaneous host and predicted guest positions during ticks 211–599 and checks identical final order after 3780 authority ticks. The reorder count measures deliveries that bypassed an earlier queued message. These are simulated conditions with contact and braking, not WAN observations. Timing changes the physical path. The rows do not imply that increasing delay improves accuracy.
+
+| One-way delay ms | Lost | Reordered | Position p95 / peak m | Mean pre-correction m |
+| ---------------: | ---: | --------: | --------------------- | --------------------: |
+|                0 |  242 |       610 | 1.49 / 3.62           |                 0.284 |
+|               50 |  242 |       611 | 4.73 / 5.83           |                 0.285 |
+|              100 |  241 |       608 | 6.10 / 6.13           |                 0.020 |
+|              200 |  242 |       610 | 0.18 / 0.41           |                 0.030 |
+
+The production manifest budget check measured showroom 225,065 bytes, extra drive 1,664,433 bytes and private lobby 80,295 bytes gzip including its additional dependencies. The private entry has a 115 KiB limit. The existing embedded Rapier chunk still produces a size warning.
+
 ## Phase 4 · Cross-device reliability
 
 [Matched measurements, CPU and renderer tables, input timing, WASM experiment, endurance and retained object counts](phase-4-performance.md) · [Browser and device matrix](phase-4.md#device-matrix)
